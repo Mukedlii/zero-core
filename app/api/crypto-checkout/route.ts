@@ -1,0 +1,25 @@
+import {NextRequest,NextResponse} from 'next/server';
+import {randomUUID} from 'node:crypto';
+import {redis} from '@/lib/store';
+import {getProduct} from '@/lib/products';
+export const runtime='nodejs';
+export async function POST(request:NextRequest){
+ if(!process.env.NOWPAYMENTS_API_KEY||!process.env.NOWPAYMENTS_IPN_SECRET||!process.env.APP_URL||!process.env.RESEND_API_KEY||!process.env.EMAIL_FROM)
+  return NextResponse.json({error:'Crypto checkout is not ready. Configure NOWPayments API/IPN keys, APP_URL and email delivery first.'},{status:503});
+ let body:{productId?:string;email?:string;currency?:string}={};try{body=await request.json();}catch{return NextResponse.json({error:'Invalid request'},{status:400});}
+ const id=body.productId??'',email=body.email??'',currency=(body.currency??'USD').toLowerCase();
+ if(!/^[a-f0-9]{32}$/.test(id)||!/^\S+@\S+\.\S+$/.test(email)||!['usd','eur'].includes(currency))return NextResponse.json({error:'Valid product, email and USD/EUR pricing currency are required'},{status:400});
+ const ip=(request.headers.get('x-forwarded-for')??'unknown').split(',')[0].trim().slice(0,64),key='zero:cryptocheckout:'+ip;
+ try{const n=await redis().incr(key);if(n===1)await redis().expire(key,3600);if(n>8)return NextResponse.json({error:'Too many checkout attempts. Try later.'},{status:429});}catch{return NextResponse.json({error:'Checkout protection temporarily unavailable'},{status:503});}
+ const product=await getProduct(id);if(!product)return NextResponse.json({error:'Product not found'},{status:404});
+ const amount=currency==='usd'?product.priceUsd:product.priceEur;
+ if(!Number.isFinite(amount)||amount<5||amount>500)return NextResponse.json({error:'Product price is outside allowed checkout limits'},{status:400});
+ const orderId=randomUUID(),base=process.env.APP_URL.replace(/\/$/,'');
+ const payload={price_amount:amount,price_currency:currency,order_id:orderId,order_description:product.title.slice(0,200),ipn_callback_url:base+'/api/nowpayments-webhook',success_url:base+'/?payment=crypto_success',cancel_url:base+'/p/'+product.id};
+ const response=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',headers:{'x-api-key':process.env.NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||typeof data.invoice_url!=='string')return NextResponse.json({error:'NOWPayments could not create an invoice',detail:typeof data.message==='string'?data.message:'Check merchant account and supported currencies'},{status:502});
+ const db=redis();const order={id:orderId,productId:id,email,amount,currency,provider:'nowpayments',invoiceId:data.id??null,deliveryStatus:'awaiting_payment',createdAt:new Date().toISOString()};
+ await db.set('zero:order:'+orderId,JSON.stringify(order),{ex:60*60*24*30});await db.lpush('zero:orders',orderId);await db.ltrim('zero:orders',0,199);
+ return NextResponse.json({url:data.invoice_url});
+}
