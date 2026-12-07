@@ -7,7 +7,7 @@ type Run={id:string;startedAt:string;finishedAt:string;status:string;searches:nu
 type Opportunity={id:string;name:string;stage:string;score:number;customer:string;solution:string;nextActions:string[];approvalRequired:boolean};
 type Experiment={id:string;productId:string;title:string;status:string;leadCount:number;paidOrders:number;decision:string;willingness?:{yes:number;maybe:number;no:number};acquisitionTargets?:{title:string;url:string;source:string;snippet:string}[]};
 type Dashboard={runs:Run[];spend:number;dailyLimit:number;pipeline:Opportunity[];products:ProductDraft[];experiments:Experiment[]};
-type ProductDraft={id:string;title:string;description:string;priceUsd:number;priceEur:number;salesPageMarkdown:string;deliveryContent:string};
+type ProductDraft={id:string;title:string;description:string;priceUsd:number;priceEur:number;salesPageMarkdown:string;deliveryContent:string;status:string};
 type Order={id:string;productId:string;email:string;amount:number;currency:string;provider:string;deliveryStatus:string;paidAt?:string;reference?:string};
 const money=(n:number)=>'$'+n.toFixed(2);
 export default function Home(){
