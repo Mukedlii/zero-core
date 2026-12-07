@@ -59,7 +59,7 @@ async function execute(request: NextRequest) {
       ok: true, run, created: result.created, pipeline: result.pipeline,
       venture: venture ? {
         product: venture.product, experiment: venture.experiment,
-        validationUrl: (process.env.APP_URL ?? '') + venture.validationUrl,
+        validationUrl: appUrl + venture.validationUrl,
         salesUrl: appUrl + venture.salesUrl,
         acquisitionTargets: venture.acquisitionTargets,
         createdProduct: venture.createdProduct, createdExperiment: venture.createdExperiment,
