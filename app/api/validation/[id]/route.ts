@@ -24,5 +24,13 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  const key='zero:validation:leads:'+id;
  const lead={id:crypto.randomUUID(),email,role,problem,willingness,consent:true,consentedAt:new Date().toISOString(),createdAt:new Date().toISOString()};
  await db.lpush(key,JSON.stringify(lead));await db.ltrim(key,0,499);
- return NextResponse.json({ok:true,message:'Thanks. Your interest was recorded. No payment has been taken.'});
+ const rows=await db.lrange<string>(key,0,499);
+ const responses=rows.map(row=>typeof row==='string'?JSON.parse(row) as {willingness?:string}:row as unknown as {willingness?:string});
+ const yes=responses.filter(item=>item.willingness==='yes').length,maybe=responses.filter(item=>item.willingness==='maybe').length,no=responses.filter(item=>item.willingness==='no').length;
+ const orderIds=await db.lrange<string>('zero:orders',0,199);
+ const orders=await Promise.all(orderIds.map(orderId=>db.get<Record<string,unknown>>('zero:order:'+orderId)));
+ const paidOrders=orders.filter(order=>order&&order.productId===experiment.productId&&order.deliveryStatus==='sent').length;
+ const decision=paidOrders>0?'paid_demand_observed':responses.length>=5&&yes/responses.length>=0.4?'promising_interest_requires_paid_pilot':responses.length>=5?'revise_or_stop_before_more_build':'collecting_interest';
+ await db.set('zero:validation:'+id,JSON.stringify({...experiment,leadCount:responses.length,willingness:{yes,maybe,no},paidOrders,decision,updatedAt:new Date().toISOString()}),{ex:60*60*24*180});
+ return NextResponse.json({ok:true,message:'Thanks. Your interest was recorded. No payment has been taken.',metrics:{responses:responses.length,yes,maybe,no,paidOrders,decision}});
 }
