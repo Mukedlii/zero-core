@@ -71,7 +71,7 @@ The payment integrations support card checkout in USD/EUR through Stripe and cry
 
 ## Scheduling
 
-The configured cron invokes the research/qualification cycle. Vercel plan limits, cron delivery and provider quotas affect actual scheduling. Cron is not a guarantee of uninterrupted 24/7 execution.
+The configured cron invokes the research/qualification cycle once daily at 07:00 UTC, which is compatible with Vercel Hobby. Vercel Pro supports more frequent schedules (including hourly); change `vercel.json` only if the connected team plan supports that cadence. Manual runs remain available from the dashboard. Cron delivery and provider quotas affect actual scheduling; this is not uninterrupted 24/7 execution.
 
 ## Development
 
