@@ -81,19 +81,27 @@ async function hackerNews(query: string): Promise<ResearchEvidence[]> {
   }));
 }
 
-async function reddit(query: string): Promise<ResearchEvidence[]> {
-  const response = await fetch('https://www.reddit.com/search.json?q=' + encodeURIComponent(query) + '&sort=relevance&limit=5&t=year', {
-    headers: { 'User-Agent': 'ZEROCOREResearch/1.0 (market research)' }, signal: timeout(),
-  });
-  if (!response.ok) throw new Error('HTTP ' + response.status);
-  const data = await response.json() as { data?: { children?: { data?: { title?: string; permalink?: string; selftext?: string; score?: number; num_comments?: number; created_utc?: number; subreddit?: string } }[] } };
-  return (data.data?.children ?? []).map(({ data: r }) => ({
-    title: clean(r?.title, 220) || 'Reddit discussion',
-    url: r?.permalink ? 'https://www.reddit.com' + r.permalink : '',
-    snippet: clean(r?.selftext) || 'Community discussion. Open the source to inspect the full context.',
-    source: 'Reddit', query, publishedAt: r?.created_utc ? new Date(r.created_utc * 1000).toISOString() : undefined,
-    signal: { points: r?.score, comments: r?.num_comments },
+async function stackExchange(query: string): Promise<ResearchEvidence[]> {
+  const sites = ['stackoverflow', 'webapps', 'freelancing', 'workplace'];
+  const batches = await Promise.all(sites.map(async (site) => {
+    const params = new URLSearchParams({
+      order: 'desc', sort: 'relevance', q: query, site, pagesize: '4', filter: 'withbody',
+    });
+    const response = await fetch('https://api.stackexchange.com/2.3/search/advanced?' + params.toString(), {
+      headers: { Accept: 'application/json' }, signal: timeout(),
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status + ' (' + site + ')');
+    const data = await response.json() as { items?: { title?: string; link?: string; body?: string; score?: number; answer_count?: number; creation_date?: number }[] };
+    return (data.items ?? []).map((r) => ({
+      title: clean(r.title, 220) || 'Stack Exchange question',
+      url: clean(r.link, 1000),
+      snippet: clean(r.body).replace(/<[^>]*>/g, ' ').slice(0, 900) || 'Community question; open the source for the full context.',
+      source: 'Stack Exchange (' + site + ')', query,
+      publishedAt: r.creation_date ? new Date(r.creation_date * 1000).toISOString() : undefined,
+      signal: { points: r.score, comments: r.answer_count },
+    }));
   }));
+  return batches.flat();
 }
 
 async function github(query: string): Promise<ResearchEvidence[]> {
@@ -119,7 +127,7 @@ export async function collectResearch(query: string) {
     { name: 'Serper', enabled: !!process.env.SERPER_API_KEY, run: serper },
     { name: 'Exa', enabled: !!process.env.EXA_API_KEY, run: exa },
     { name: 'Hacker News', enabled: true, run: hackerNews },
-    { name: 'Reddit', enabled: true, run: reddit },
+    { name: 'Stack Exchange', enabled: true, run: stackExchange },
     { name: 'GitHub', enabled: !!process.env.GITHUB_RESEARCH_TOKEN, run: github },
   ];
   const settled = await Promise.all(providers.map(async (provider) => {
