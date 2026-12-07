@@ -69,3 +69,8 @@ export async function reserveDailySpend(amount: number): Promise<{ release: () =
     return null;
   }
 }
+
+export async function getDailyProductSpend(): Promise<number> {
+  const key = `zero:product-spend:${new Date().toISOString().slice(0, 10)}`;
+  return Number((await redis().get<number>(key)) ?? 0);
+}
