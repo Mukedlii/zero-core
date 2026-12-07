@@ -24,7 +24,7 @@ async function execute(request: NextRequest) {
   const lock = await db.set('zero:agent:lock', id, { nx: true, ex: 900 });
   if (lock !== 'OK') return NextResponse.json({ error: 'An autonomous cycle is already running.' }, { status: 409 });
   try {
-    const appUrl = (process.env.APP_URL || request.nextUrl.origin).replace(/\\/$/, '');
+    const appUrl = (process.env.APP_URL || request.nextUrl.origin).replace(/\/$/, '');
     const research = await runResearch();
     const result = await registerOpportunities(research.ideas);
     const ranked = result.pipeline.filter(item => item.score >= 40).sort((a, b) => b.score - a.score);
