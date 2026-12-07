@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { listProducts } from '@/lib/products';
 import { listMarketingResources } from '@/lib/marketing';
+export const dynamic='force-dynamic';
 export default async function sitemap():Promise<MetadataRoute.Sitemap>{
  const base=(process.env.APP_URL||'https://zero-core-nine.vercel.app').replace(/\/$/,'');
  const [products,resources]=await Promise.all([listProducts(),listMarketingResources()]);
