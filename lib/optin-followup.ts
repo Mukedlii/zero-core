@@ -14,7 +14,7 @@ export async function sendOptInFollowup(input: {
   productTitle: string;
   requestOrigin: string;
 }) {
-  if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) {
+  if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM || !process.env.SELLER_LEGAL_NAME || !process.env.SELLER_EMAIL || !process.env.PRIVACY_POLICY_URL) {
     return { sent: false, reason: 'email_not_configured' as const };
   }
   const db = redis();
@@ -32,7 +32,7 @@ export async function sendOptInFollowup(input: {
     '<p><strong>' + title + '</strong></p>' +
     '<p><a href="' + productUrl + '">View the product preview and optional paid offer</a></p>' +
     '<p>No purchase has been made. You will not receive further automated messages from this research unless you request them.</p>' +
-    '<p style="font-size:12px;color:#667085">This message was sent because you explicitly agreed to be contacted on the research form.</p></div>';
+    '<p style="font-size:12px;color:#667085">This is the single follow-up you requested. Sent by ' + escapeHtml(process.env.SELLER_LEGAL_NAME) + '. Contact: ' + escapeHtml(process.env.SELLER_EMAIL) + '. <a href="' + escapeHtml(process.env.PRIVACY_POLICY_URL) + '">Privacy notice</a>.</p></div>'; 
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
