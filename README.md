@@ -5,7 +5,7 @@ ZERO CORE is a guarded venture workflow that researches global demand, qualifies
 ## Implemented
 
 - Evidence-based market research through Tavily, Brave, Serper, Exa, Hacker News and Stack Exchange.
-- AI scoring when `AI_GATEWAY_API_KEY` is configured; otherwise zero-cost heuristic scoring, recency weighting, source attribution and persistent opportunity pipeline.
+- AI scoring and product generation through either direct `OPENAI_API_KEY` or `AI_GATEWAY_API_KEY`; otherwise zero-cost heuristic scoring, recency weighting, source attribution and persistent opportunity pipeline.
 - Operator dashboard with protected session and Redis-backed history.
 - Autonomous venture cycle: selects one qualified opportunity, generates a substantial AI-assisted implementation pack when AI Gateway is available, otherwise creates a zero-cost structured fallback, then creates a product page and buyer-validation page.
 - First-party publishing: each autonomous cycle publishes the selected product to `/marketplace`, creates three practical SEO resource pages under `/resources/<product>/<slug>`, links them from the product page, and includes them in the runtime sitemap/robots rules. These are published on the owned Vercel site; search indexing and traffic are not guaranteed.
@@ -29,7 +29,8 @@ The payment integrations support manual Revolut bank transfers in USD/EUR and cr
 
 ## Required environment variables
 
-- `AI_GATEWAY_API_KEY` — optional; without it, research uses zero-cost heuristic scoring.
+- `OPENAI_API_KEY` — optional direct OpenAI API key.
+- `AI_GATEWAY_API_KEY` — optional Vercel AI Gateway key; when both are set, Gateway is preferred. Without either, research uses zero-cost heuristic scoring and products remain drafts.
 - `UPSTASH_REDIS_REST_URL`
 - `UPSTASH_REDIS_REST_TOKEN`
 - `CRON_SECRET`
