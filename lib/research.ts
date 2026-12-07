@@ -64,10 +64,22 @@ Evaluate and rank opportunities. Never treat missing sources as positive evidenc
   const ideas: Idea[] = object.ideas.map((idea) => {
     const indexes = [...new Set(idea.evidenceIndexes)].filter((i) => Number.isInteger(i) && evidence[i]);
     const evidenceItems = indexes.slice(0, 5).map((i) => evidence[i]);
-    const independentSources = new Set(evidenceItems.map((item) => item.source)).size;
+    // Different Stack Exchange communities still count as one provider, not independent providers.
+    const independentSources = new Set(evidenceItems.map((item) => item.source.split(' (')[0])).size;
+    const freshness = evidenceItems.map((item) => {
+      if (!item.publishedAt) return 0.65;
+      const published = Date.parse(item.publishedAt);
+      if (!Number.isFinite(published)) return 0.65;
+      const ageDays = Math.max(0, (Date.now() - published) / 86_400_000);
+      if (ageDays <= 90) return 1;
+      if (ageDays <= 365) return 0.9;
+      if (ageDays <= 730) return 0.78;
+      return 0.6;
+    });
+    const freshnessFactor = freshness.length ? freshness.reduce((sum, value) => sum + value, 0) / freshness.length : 0.6;
     const baseScore = idea.demandScore * 0.32 + idea.competitionScore * 0.22 + idea.feasibilityScore * 0.26 + idea.marginScore * 0.20;
     const corroborationAdjustment = independentSources >= 3 ? 0.5 : independentSources === 1 ? -0.75 : 0;
-    const totalScore = Math.max(0, Math.min(100, Math.round((baseScore + corroborationAdjustment) * 10)));
+    const totalScore = Math.max(0, Math.min(100, Math.round((baseScore * freshnessFactor + corroborationAdjustment) * 10)));
     return { ...idea, totalScore, evidence: evidenceItems };
   }).sort((a, b) => b.totalScore - a.totalScore);
   return {
