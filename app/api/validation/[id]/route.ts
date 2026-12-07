@@ -19,7 +19,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  const db=redis(),experiment=await db.get<Record<string,unknown>>('zero:validation:'+id);if(!experiment)return NextResponse.json({error:'Not found'},{status:404});
  let body:{email?:string;role?:string;problem?:string;willingness?:string;consent?:boolean}={};try{body=await request.json();}catch{return NextResponse.json({error:'Invalid response'},{status:400});}
  const email=(body.email??'').trim().toLowerCase(),willingness=(body.willingness??'').trim(),role=(body.role??'').trim().slice(0,160),problem=(body.problem??'').trim().slice(0,1000);
- if(!/^\S+@\S+\.\S+$/.test(email)||!['yes','maybe','no'].includes(willingness)||body.consent!==true)return NextResponse.json({error:'Valid email and explicit contact consent are required'},{status:400});
+ if((email.length>0&&!/^\S+@\S+\.\S+$/.test(email))||!['yes','maybe','no'].includes(willingness))return NextResponse.json({error:'Use a valid email address if you choose to enter one.'},{status:400});
  const ip=(request.headers.get('x-forwarded-for')??'unknown').split(',')[0].trim().slice(0,64),rate='zero:validation:rate:'+id+':'+ip;
  const n=await db.incr(rate);if(n===1)await db.expire(rate,3600);if(n>5)return NextResponse.json({error:'Too many submissions. Try again later.'},{status:429});
  const key='zero:validation:leads:'+id;
