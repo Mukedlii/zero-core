@@ -5,6 +5,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { z } from 'zod';
 import { isAuthorized } from '@/lib/auth';
 import { config } from '@/lib/config';
+import { reserveProductBudget } from '@/lib/product-budget';
 import { getOpportunityPipeline } from '@/lib/autonomy';
 import { saveProduct, listProducts } from '@/lib/products';
 import { redis } from '@/lib/store';
@@ -65,15 +66,14 @@ export async function POST(request:NextRequest){
   let object: z.infer<typeof schema>, generationMode:'ai'|'free_template'='free_template';
   if(process.env.AI_GATEWAY_API_KEY){
    try {
-    const spendKey='zero:product-spend:'+new Date().toISOString().slice(0,10);
-    const spend=Number(await db.get(spendKey)??0);
-    const limit=Math.min(config.dailySpendLimitUsd,Number(process.env.PRODUCT_DAILY_LIMIT_USD??1));
-    if(spend+0.15<=limit){
-     const generated=await generateObject({model:openai(config.model),schema,
-      system:'Create an original and useful validation-stage digital product. Never fabricate customer validation, testimonials, integrations or guaranteed outcomes. Make delivery content practical and substantial. Avoid regulated advice, copyright infringement and spam.',
-      prompt:'Create a complete digital product draft from this opportunity. Clearly disclose unvalidated assumptions. Opportunity: '+JSON.stringify(opportunity)+'. Include worksheets, checklists and a usable pilot plan.'});
-     object=generated.object; generationMode='ai';
-     await db.incrbyfloat(spendKey,0.15); await db.expire(spendKey,172800);
+    const reservation=await reserveProductBudget(0.15);
+    if(reservation){
+     try{
+      const generated=await generateObject({model:openai(config.model),schema,
+       system:'Create an original and useful validation-stage digital product. Never fabricate customer validation, testimonials, integrations or guaranteed outcomes. Make delivery content practical and substantial. Avoid regulated advice, copyright infringement and spam.',
+       prompt:'Create a complete digital product draft from this opportunity. Clearly disclose unvalidated assumptions. Opportunity: '+JSON.stringify(opportunity)+'. Include worksheets, checklists and a usable pilot plan.'});
+      object=generated.object; generationMode='ai';
+     }catch(error){await reservation.release();throw error;}
     } else object=makeFreeDraft(opportunity);
    } catch { object=makeFreeDraft(opportunity); }
   } else object=makeFreeDraft(opportunity);
