@@ -15,12 +15,14 @@ export async function deliverDigitalProduct(input:{orderId:string;productId:stri
   const existing=await db.get<StoredOrder>(orderKey);
   if(existing?.deliveryStatus==='sent')return {delivered:true,duplicate:true};
   const product=await getProduct(input.productId);if(!product)throw new Error('Purchased product no longer exists');
-  const order={...(existing??{}),...input,id:input.orderId,paidAt:existing?.paidAt??new Date().toISOString(),deliveryStatus:'sending'};
+  const deliveryTitle = typeof existing?.productTitle === 'string' ? existing.productTitle : product.title;
+  const deliveryContent = typeof existing?.deliveryContent === 'string' ? existing.deliveryContent : product.deliveryContent;
+  const order={...(existing??{}),...input,id:input.orderId,productTitle:deliveryTitle,deliveryContent,paidAt:existing?.paidAt??new Date().toISOString(),deliveryStatus:'sending'};
   await db.set(orderKey,JSON.stringify(order),{ex:60*60*24*365});
   if(!existing){await db.lpush('zero:orders',input.orderId);await db.ltrim('zero:orders',0,199);}
   if(!process.env.RESEND_API_KEY||!process.env.EMAIL_FROM)throw new Error('Payment confirmed but email delivery is not configured');
-  const html='<h1>Thank you for your purchase</h1><p>Your digital product: <strong>'+esc(product.title)+'</strong></p><pre style="white-space:pre-wrap;font-family:Arial,sans-serif">'+esc(product.deliveryContent)+'</pre><p>Keep this email for your records.</p>';
-  const mail=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.EMAIL_FROM,to:[input.email],subject:'Your purchase: '+product.title,html}),cache:'no-store'});
+  const html='<h1>Thank you for your purchase</h1><p>Your digital product: <strong>'+esc(deliveryTitle)+'</strong></p><pre style="white-space:pre-wrap;font-family:Arial,sans-serif">'+esc(deliveryContent)+'</pre><p>Keep this email for your records.</p>';
+  const mail=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'zero-core-order-delivery-'+input.orderId},body:JSON.stringify({from:process.env.EMAIL_FROM,to:[input.email],subject:'Your purchase: '+deliveryTitle,html}),cache:'no-store'});
   if(!mail.ok)throw new Error('Payment confirmed but delivery email failed: '+(await mail.text()).slice(0,250));
   await db.set(orderKey,JSON.stringify({...order,deliveryStatus:'sent',deliveredAt:new Date().toISOString()}),{ex:60*60*24*365});
   return {delivered:true,duplicate:false};
