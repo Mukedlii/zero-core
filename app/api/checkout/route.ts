@@ -4,7 +4,7 @@ import {redis} from '@/lib/store';
 import {getProduct} from '@/lib/products';
 export const runtime='nodejs';
 export async function POST(request:NextRequest){
- const required=['APP_URL','REVOLUT_ACCOUNT_NAME','REVOLUT_IBAN','RESEND_API_KEY','EMAIL_FROM'];
+ const required=['REVOLUT_ACCOUNT_NAME','REVOLUT_IBAN','RESEND_API_KEY','EMAIL_FROM'];
  const missing=required.filter(key=>!process.env[key]);
  if(missing.length)return NextResponse.json({error:'Revolut transfer is not configured: '+missing.join(', ')},{status:503});
  let body:{productId?:string;email?:string;currency?:string}={};try{body=await request.json();}catch{return NextResponse.json({error:'Invalid request'},{status:400});}
