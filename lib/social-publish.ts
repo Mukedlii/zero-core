@@ -17,7 +17,9 @@ async function publishBluesky(product: ProductDraft, url: string): Promise<Publi
   const handle = process.env.BLUESKY_HANDLE;
   const password = process.env.BLUESKY_APP_PASSWORD;
   if (!handle || !password) return { platform: 'bluesky', status: 'skipped', reason: 'credentials_not_configured' };
-  const service = (process.env.BLUESKY_PDS_URL || 'https://bsky.social').replace(/\/$/, '');
+  const serviceUrl = new URL(process.env.BLUESKY_PDS_URL || 'https://bsky.social');
+  if (serviceUrl.protocol !== 'https:') throw new Error('Bluesky PDS URL must use HTTPS');
+  const service = serviceUrl.toString().replace(/\/$/, '');
   const login = await fetch(service + '/xrpc/com.atproto.server.createSession', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ identifier: handle, password }), cache: 'no-store', signal: AbortSignal.timeout(15000),
