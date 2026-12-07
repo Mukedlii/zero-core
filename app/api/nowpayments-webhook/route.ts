@@ -11,7 +11,8 @@ function sortObject(value:unknown):unknown{
 }
 function verify(payload:Payload,signature:string,secret:string){
  if(!signature)return false;
- const expected=createHmac('sha512',secret.trim()).update(JSON.stringify(sortObject(payload))).digest('hex');
+ const serialized=JSON.stringify(sortObject(payload));if(typeof serialized!=='string')return false;
+ const expected=createHmac('sha512',secret.trim()).update(serialized).digest('hex');
  const a=Buffer.from(signature,'hex'),b=Buffer.from(expected,'hex');
  return a.length===b.length&&timingSafeEqual(a,b);
 }
