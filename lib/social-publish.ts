@@ -7,10 +7,12 @@ type PublishResult = { platform: string; status: 'published' | 'skipped' | 'fail
 
 function postText(product: ProductDraft, url: string) {
   const title = Array.from(product.title).slice(0, 90).join('');
-  const text = 'New practical toolkit: ' + title + '. Early-stage resource for ' +
+  const prefix = 'New practical toolkit: ' + title + '. Early-stage resource for ' +
     Array.from(product.targetBuyer).slice(0, 85).join('') +
-    '. No customer results or savings are claimed. Preview: ' + url;
-  return Array.from(text).slice(0, 295).join('');
+    '. No customer results or savings are claimed.';
+  const suffix = ' Preview: ' + url;
+  const available = Math.max(0, 295 - Array.from(suffix).length);
+  return Array.from(prefix).slice(0, available).join('') + suffix;
 }
 
 async function publishBluesky(product: ProductDraft, url: string): Promise<PublishResult> {
