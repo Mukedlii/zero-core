@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
-import {randomUUID} from 'node:crypto';
+import {createHash} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {redis} from '@/lib/store';
 import {missingCommerceEnv} from '@/lib/config';
 import {getProduct} from '@/lib/products';
@@ -11,7 +12,7 @@ export async function POST(request:NextRequest){
  let body:{productId?:string;email?:string;currency?:string;termsAccepted?:boolean;immediateDeliveryConsent?:boolean}={};try{body=await request.json();}catch{return NextResponse.json({error:'Invalid request'},{status:400});}
  const id=body.productId??'',email=body.email??'',currency=(body.currency??'USD').toLowerCase();
  if(!/^[a-f0-9]{32}$/.test(id)||!/^\S+@\S+\.\S+$/.test(email)||!['usd','eur'].includes(currency)||body.termsAccepted!==true||body.immediateDeliveryConsent!==true)return NextResponse.json({error:'Valid product, email, currency, terms acceptance and immediate digital-delivery consent are required'},{status:400});
- const ip=(request.headers.get('x-forwarded-for')??'unknown').split(',')[0].trim().slice(0,64),key='zero:cryptocheckout:'+ip;
+ const ipHash=createHash('sha256').update((request.headers.get('x-forwarded-for')??'unknown').split(',')[0].trim().slice(0,64)).digest('hex').slice(0,24),key='zero:cryptocheckout:'+ipHash;
  try{const n=await redis().incr(key);if(n===1)await redis().expire(key,3600);if(n>8)return NextResponse.json({error:'Too many checkout attempts. Try later.'},{status:429});}catch{return NextResponse.json({error:'Checkout protection temporarily unavailable'},{status:503});}
  const product=await getProduct(id);if(!product)return NextResponse.json({error:'Product not found'},{status:404});
  if(product.status!=='live')return NextResponse.json({error:'This product has not passed the publication checks and is not available for purchase.'},{status:409});
@@ -20,7 +21,7 @@ export async function POST(request:NextRequest){
  const orderId=randomUUID(),base=process.env.APP_URL.replace(/\/$/,'');
  const payload={price_amount:amount,price_currency:currency,order_id:orderId,order_description:product.title.slice(0,200),ipn_callback_url:base+'/api/nowpayments-webhook',success_url:base+'/?payment=crypto_success',cancel_url:base+'/p/'+product.id};
  const db=redis(),orderKey='zero:order:'+orderId;
- const order={id:orderId,productId:id,email,amount,currency,provider:'nowpayments',invoiceId:null,deliveryStatus:'invoice_pending',termsAcceptedAt:new Date().toISOString(),immediateDeliveryConsentAt:new Date().toISOString(),acceptedTermsUrl:process.env.TERMS_URL,acceptedPrivacyUrl:process.env.PRIVACY_POLICY_URL,acceptedRefundUrl:process.env.REFUND_POLICY_URL,sellerLegalName:process.env.SELLER_LEGAL_NAME,sellerAddress:process.env.SELLER_ADDRESS,sellerEmail:process.env.SELLER_EMAIL,consentIp:ip,consentUserAgent:request.headers.get('user-agent')??'',createdAt:new Date().toISOString()};
+ const order={id:orderId,productId:id,email,amount,currency,provider:'nowpayments',invoiceId:null,deliveryStatus:'invoice_pending',termsAcceptedAt:new Date().toISOString(),immediateDeliveryConsentAt:new Date().toISOString(),acceptedTermsUrl:process.env.TERMS_URL,acceptedPrivacyUrl:process.env.PRIVACY_POLICY_URL,acceptedRefundUrl:process.env.REFUND_POLICY_URL,sellerLegalName:process.env.SELLER_LEGAL_NAME,sellerAddress:process.env.SELLER_ADDRESS,sellerEmail:process.env.SELLER_EMAIL,consentIp:ipHash,consentUserAgent:request.headers.get('user-agent')??'',createdAt:new Date().toISOString()};
  await db.set(orderKey,JSON.stringify(order),{ex:60*60*24*30});await db.lpush('zero:orders',orderId);await db.ltrim('zero:orders',0,199);
  let response:Response,data:Record<string,unknown>={};
  try{
