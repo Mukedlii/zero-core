@@ -27,9 +27,16 @@ async function execute(request: NextRequest) {
     const appUrl = (process.env.APP_URL || request.nextUrl.origin).replace(/\\/$/, '');
     const research = await runResearch();
     const result = await registerOpportunities(research.ideas);
-    const candidate = result.pipeline
-      .filter(item => item.score >= 40)
-      .sort((a, b) => b.score - a.score)[0];
+    const ranked = result.pipeline.filter(item => item.score >= 40).sort((a, b) => b.score - a.score);
+    let candidate = null as (typeof ranked)[number] | null;
+    for (const item of ranked) {
+      const productId = await db.get<string>('zero:product:opportunity:' + item.id);
+      const validationId = productId ? await db.get<string>('zero:validation:product:' + productId) : null;
+      const experiment = validationId ? await db.get<Record<string, unknown>>('zero:validation:' + validationId) : null;
+      if (experiment?.decision === 'revise_or_stop_before_more_build') continue;
+      candidate = item;
+      break;
+    }
     let venture: Awaited<ReturnType<typeof buildValidationAsset>> | null = null;
     if (candidate) {
       venture = await buildValidationAsset(candidate);
