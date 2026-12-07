@@ -1,0 +1,34 @@
+import {NextRequest,NextResponse} from 'next/server';
+import {createHmac,timingSafeEqual} from 'node:crypto';
+import {redis} from '@/lib/store';
+import {deliverDigitalProduct} from '@/lib/fulfillment';
+export const runtime='nodejs';
+function sortObject(value:any):any{
+ if(Array.isArray(value))return value.map(sortObject);
+ if(value&&typeof value==='object')return Object.keys(value).sort().reduce((out:Record<string,unknown>,key)=>{out[key]=sortObject(value[key]);return out;},{});
+ return value;
+}
+function verify(payload:any,signature:string,secret:string){
+ if(!signature)return false;
+ const expected=createHmac('sha512',secret.trim()).update(JSON.stringify(sortObject(payload))).digest('hex');
+ const a=Buffer.from(signature,'hex'),b=Buffer.from(expected,'hex');
+ return a.length===b.length&&timingSafeEqual(a,b);
+}
+export async function POST(request:NextRequest){
+ const secret=process.env.NOWPAYMENTS_IPN_SECRET;if(!secret)return NextResponse.json({error:'IPN is not configured'},{status:503});
+ const signature=request.headers.get('x-nowpayments-sig')??'';
+ let payload:any;try{payload=await request.json();}catch{return NextResponse.json({error:'Invalid callback body'},{status:400});}
+ if(!verify(payload,signature,secret))return NextResponse.json({error:'Invalid IPN signature'},{status:400});
+ const orderId=String(payload.order_id??''),status=String(payload.payment_status??'');
+ if(!orderId||!/^[0-9a-f-]{36}$/i.test(orderId))return NextResponse.json({error:'Missing order ID'},{status:400});
+ const db=redis(),order=await db.get<any>('zero:order:'+orderId);
+ if(!order||order.provider!=='nowpayments')return NextResponse.json({error:'Unknown order'},{status:404});
+ if(status==='finished'){
+  try{const result=await deliverDigitalProduct({orderId,productId:order.productId,email:order.email,amount:Number(payload.price_amount??order.amount),currency:String(payload.price_currency??order.currency),provider:'nowpayments'});return NextResponse.json({received:true,delivered:result.delivered});}
+  catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Fulfillment failed'},{status:500});}
+ }
+ if(['failed','refunded','expired'].includes(status)){
+  await db.set('zero:order:'+orderId,JSON.stringify({...order,providerStatus:status,deliveryStatus:status,updatedAt:new Date().toISOString()}),{ex:60*60*24*365});
+ }
+ return NextResponse.json({received:true,status});
+}
