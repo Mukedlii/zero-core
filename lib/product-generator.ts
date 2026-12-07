@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { generateObject } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { z } from 'zod';
+import { config } from './config';
 import { reserveProductBudget } from './product-budget';
-import { redis } from './store';
 import type { ProductDraft } from './products';
 
 export type VentureOpportunity = {
