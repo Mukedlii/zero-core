@@ -1,10 +1,16 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {redis} from '@/lib/store';
+import {isAuthorized} from '@/lib/auth';
 export const runtime='nodejs';
 export async function GET(_request:NextRequest,{params}:{params:Promise<{id:string}>}){
  const {id}=await params;if(!/^[a-f0-9]{32}$/.test(id))return NextResponse.json({error:'Not found'},{status:404});
- const experiment=await redis().get<Record<string,unknown>>('zero:validation:'+id);
+ const db=redis(),experiment=await db.get<Record<string,unknown>>('zero:validation:'+id);
  if(!experiment)return NextResponse.json({error:'Not found'},{status:404});
+ if(isAuthorized(_request)){
+  const rows=await db.lrange<string>('zero:validation:leads:'+id,0,499);
+  const leads=rows.map(row=>typeof row==='string'?JSON.parse(row):row);
+  return NextResponse.json({experiment,leads});
+ }
  return NextResponse.json({experiment:{id:experiment.id,title:experiment.title,description:experiment.description,targetBuyer:experiment.targetBuyer,priceUsd:experiment.priceUsd,priceEur:experiment.priceEur}});
 }
 export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}){
