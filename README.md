@@ -1,63 +1,71 @@
-# ZERO CORE — Autonomous Venture Lab
+# ZERO CORE — Autonomous Digital Venture System
 
-ZERO CORE is a guarded autonomous digital-business research and venture workflow. It discovers opportunities globally, cross-checks market signals, ranks evidence-backed ideas, and maintains a persistent pipeline for validation and product preparation.
+ZERO CORE is a guarded venture workflow that researches global demand, qualifies opportunities, generates digital-product drafts, creates public product pages, accepts card payments through Stripe, and delivers paid digital products by email through Resend.
 
-## Implemented foundation
+## Implemented
 
-- Responsive command-center dashboard and API-key-free simulated demo.
-- Multi-provider market research with Tavily, Brave Search, Google results via Serper, and Exa (configure one or more).
-- Public community signals from Hacker News and Stack Exchange; optional GitHub repository signals.
-- URL deduplication, source attribution, provider health, evidence indexes, source-corroboration scoring, and recency weighting. Separate communities within one provider are not miscounted as independent sources.
-- Structured opportunity scoring through Vercel AI Gateway.
-- Upstash-backed run history, spend counters, deduplication and opportunity pipeline.
-- Hourly autonomous-cycle entry point (/api/agent) with overlap lock.
-- Telegram summaries and failure notifications.
-- Daily AI spend cap and bounded research output.
-- Approval-required pipeline records and explicit guardrails.
+- Evidence-based market research through Tavily, Brave, Serper, Exa, Hacker News and Stack Exchange.
+- AI scoring, recency weighting, source attribution and persistent opportunity pipeline.
+- Operator dashboard with protected session and Redis-backed history.
+- AI product studio: turns a qualified opportunity into a product package with sales copy, a usable digital deliverable, pricing suggestions, FAQ, acquisition plan and validation checklist.
+- Public product page at `/p/[productId]`.
+- Stripe Checkout for one-time USD/EUR card payments.
+- Signed Stripe webhook that verifies paid sessions and triggers Resend email delivery.
+- Idempotency keys, checkout rate limiting and explicit delivery status.
+- Telegram operational notifications and scheduled research cycle.
+- Product drafts are private to the operator until the operator shares the public product URL.
 
-## Research source strategy
+## Important boundaries
 
-At least one paid web-search provider key is required. For better geographic and index diversity, configure two or more:
-- Tavily: broad web discovery and extracted page snippets.
-- Brave Search: independent web index.
-- Serper: Google search results through Serper.
-- Exa: semantic search and page content.
-- Hacker News and Stack Exchange are queried as public community-signal sources without a key; Stack Exchange covers Stack Overflow, Web Applications, Freelancing and Workplace. Availability and rate limits are not guaranteed.
-- GitHub repository search is optional and requires GITHUB_RESEARCH_TOKEN.
+This is a revenue-capable technical foundation, not a promise of sales or profit. It does not guarantee customers, conversion, or a 5,000 HUF/day net result. AI-generated product content and price recommendations must be reviewed before sale. Product generation reserves an estimated amount against a daily internal budget; this is not an exact provider invoice or a hard limit on AI Gateway billing. Monitor actual provider usage in the provider dashboard.
 
-Community activity is only a qualitative signal. Votes, comments, stars, and search-result counts are not proof of purchasing intent. ZERO CORE reduces the score when an idea is supported by only one independent source. It does not claim that every provider was successful; source health and result counts are stored with each run.
+The system does not autonomously send unsolicited messages, buy ads, make legal/tax decisions, or publish products without operator review. The operator is responsible for business registration, consumer terms, privacy notices, VAT/tax handling, refund policy and any required invoicing. Stripe and Resend accounts must be owned and verified by the operator.
 
-## Current autonomy boundary
-
-The current cycle researches and qualifies opportunities and places promising candidates into a persistent pipeline. It does not yet independently build and publish a production product, contact customers, spend on advertising, accept payments, or make legal/tax decisions. Those capabilities require additional implementation and provider credentials. External side effects must remain approval-gated until tested and explicitly enabled.
-
-A scheduled invocation is not the same as guaranteed 24/7 execution. Vercel plan limits, cron delivery, provider availability, and configured secrets affect actual operation. The hourly cron schedule requires a Vercel plan that supports hourly cron jobs.
+The current payment integration supports card checkout in USD and EUR through Stripe. It does not yet support cryptocurrency, automatic tax calculation, subscriptions, refunds, chargeback handling or accounting integration. Stripe webhook delivery must be configured and tested before taking real payments.
 
 ## Required environment variables
 
-- AI_GATEWAY_API_KEY
-- UPSTASH_REDIS_REST_URL
-- UPSTASH_REDIS_REST_TOKEN
-- CRON_SECRET
-- ADMIN_PASSWORD
-- At least one of TAVILY_API_KEY, BRAVE_SEARCH_API_KEY, SERPER_API_KEY, EXA_API_KEY
+- `AI_GATEWAY_API_KEY`
+- `UPSTASH_REDIS_REST_URL`
+- `UPSTASH_REDIS_REST_TOKEN`
+- `CRON_SECRET`
+- `ADMIN_PASSWORD`
+- At least one of `TAVILY_API_KEY`, `BRAVE_SEARCH_API_KEY`, `SERPER_API_KEY`, `EXA_API_KEY`
 
-Optional: GITHUB_RESEARCH_TOKEN, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, AI_MODEL, DAILY_SPEND_LIMIT_USD, MAX_IDEAS_PER_RUN.
+## Commerce environment variables
+
+- `APP_URL` — canonical deployed site URL, without a trailing slash.
+- `STRIPE_SECRET_KEY` — Stripe secret API key.
+- `STRIPE_WEBHOOK_SECRET` — signing secret for the webhook endpoint `/api/stripe-webhook`.
+- `RESEND_API_KEY` — Resend API key.
+- `EMAIL_FROM` — sender address verified in Resend.
+- Optional `PRODUCT_DAILY_LIMIT_USD` — internal estimated generation reservation cap, defaults to 1 USD/day.
+
+## Stripe setup
+
+1. Create/verify the Stripe account and configure the required business and payout information.
+2. Add a webhook endpoint at `https://YOUR_DOMAIN/api/stripe-webhook`.
+3. Subscribe to `checkout.session.completed`.
+4. Copy the webhook signing secret to `STRIPE_WEBHOOK_SECRET`.
+5. Configure a verified sender domain in Resend and set `EMAIL_FROM`.
+6. Test with Stripe test-mode keys and a test webhook before switching to live keys.
 
 ## API
 
-- GET /api/health — readiness and missing variable names.
-- POST /api/demo — deterministic no-cost preview; no API, database or Telegram calls.
-- GET /api/agent — cron-triggered autonomous research/qualification cycle; requires Authorization: Bearer CRON_SECRET or operator session.
-- POST /api/agent — manually trigger one autonomous cycle.
-- POST /api/run — manual research-only run.
-- GET /api/dashboard — protected history, pipeline and spend totals.
-- GET|POST|DELETE /api/session — operator session management.
+- `GET /api/health` — environment, Redis and commerce readiness.
+- `POST /api/demo` — no-cost illustrative preview.
+- `GET|POST /api/session` — operator session.
+- `POST /api/run` — manual research run.
+- `GET|POST /api/agent` — protected autonomous research/qualification cycle.
+- `GET /api/dashboard` — protected run history and pipeline.
+- `GET|POST /api/product` — list products or generate a product draft from a qualified opportunity; protected.
+- `POST /api/checkout` — create a rate-limited Stripe Checkout session for a product.
+- `POST /api/stripe-webhook` — verify payment and deliver the product by email.
 
-## Deployment
+## Scheduling
 
-Import the repository into Vercel and configure the required environment variables. The cron is configured hourly. Confirm the Vercel plan supports this cadence before relying on it; if it does not, use an external scheduler or upgrade the plan. Cron requests are authenticated with CRON_SECRET.
+The configured cron invokes the research/qualification cycle. Vercel plan limits, cron delivery and provider quotas affect actual scheduling. Cron is not a guarantee of uninterrupted 24/7 execution.
 
 ## Development
 
-Run npm install, then npm run build.
+Run `npm install`, then `npm run lint` and `npm run build`.
