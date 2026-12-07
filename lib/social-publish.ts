@@ -11,7 +11,7 @@ function postText(product: ProductDraft, url: string) {
     Array.from(product.targetBuyer).slice(0, 85).join('') +
     '. No customer results or savings are claimed.';
   const suffix = ' Preview: ' + url;
-  const available = Math.max(0, 295 - Array.from(suffix).length);
+  const available = Math.max(0, 260 - Array.from(suffix).length);
   return Array.from(prefix).slice(0, available).join('') + suffix;
 }
 
