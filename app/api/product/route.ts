@@ -69,7 +69,7 @@ export async function POST(request:NextRequest){
      try{
       const generated=await generateObject({model:openai(aiModel),schema,
        system:'Create an original and useful validation-stage digital product. Never fabricate customer validation, testimonials, integrations or guaranteed outcomes. Make delivery content practical and substantial. Avoid regulated advice, copyright infringement and spam.',
-       prompt:'Create a complete digital product draft from this opportunity. Clearly disclose unvalidated assumptions. Opportunity: '+JSON.stringify(opportunity)+'. Include worksheets, checklists and a usable pilot plan.'});
+       prompt:'Create a complete digital product draft from this opportunity. Clearly disclose unvalidated assumptions. Opportunity: '+JSON.stringify(opportunity)+'. Include worksheets, checklists and a usable pilot plan.',maxOutputTokens:5000});
       object=generated.object; generationMode='ai';
      }catch(error){await reservation.release();throw error;}
     } else object=makeFreeDraft(opportunity);
