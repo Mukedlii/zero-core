@@ -19,7 +19,6 @@ export async function buildValidationAsset(opportunity: Opportunity) {
     product = generated.product;
     product.status = 'live';
     await saveProduct(product);
-    await publishMarketingKit(product);
     await db.set(productKey, product.id, { ex: 60 * 60 * 24 * 180 });
     createdProduct = true;
   }
@@ -55,9 +54,11 @@ export async function buildValidationAsset(opportunity: Opportunity) {
     createdExperiment = true;
   } else {
     if (product.status !== 'live') { product.status = 'live'; await saveProduct(product); }
-    await publishMarketingKit(product);
     acquisitionTargets = (experiment.acquisitionTargets as typeof acquisitionTargets) ?? [];
   }
+
+  if (product.status !== 'live') { product.status = 'live'; await saveProduct(product); }
+  const marketingResources = await publishMarketingKit(product);
 
   const rows = await db.lrange<string>('zero:validation:leads:' + validationId, 0, 499);
   const leads = rows.map(row => typeof row === 'string' ? JSON.parse(row) as { willingness?: string } : row as { willingness?: string });
@@ -80,7 +81,7 @@ export async function buildValidationAsset(opportunity: Opportunity) {
     product, experiment: updatedExperiment, createdProduct, createdExperiment,
     validationUrl: '/validate/' + validationId,
     salesUrl: '/p/' + product.id,
-    acquisitionTargets,
+    acquisitionTargets, marketingResources,
   };
 }
 
