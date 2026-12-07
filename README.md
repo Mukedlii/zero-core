@@ -10,6 +10,7 @@ ZERO CORE is a guarded venture workflow that researches global demand, qualifies
 - AI product studio: turns a qualified opportunity into a product package with sales copy, a usable digital deliverable, pricing suggestions, FAQ, acquisition plan and validation checklist.
 - Public product page at `/p/[productId]`.
 - Stripe Checkout for one-time USD/EUR card payments.
+- NOWPayments crypto invoices with signed IPN verification (merchant-supported coins only).
 - Signed Stripe webhook that verifies paid sessions and triggers Resend email delivery.
 - Idempotency keys, checkout rate limiting and explicit delivery status.
 - Telegram operational notifications and scheduled research cycle.
@@ -21,7 +22,7 @@ This is a revenue-capable technical foundation, not a promise of sales or profit
 
 The system does not autonomously send unsolicited messages, buy ads, make legal/tax decisions, or publish products without operator review. The operator is responsible for business registration, consumer terms, privacy notices, VAT/tax handling, refund policy and any required invoicing. Stripe and Resend accounts must be owned and verified by the operator.
 
-The current payment integration supports card checkout in USD and EUR through Stripe. It does not yet support cryptocurrency, automatic tax calculation, subscriptions, refunds, chargeback handling or accounting integration. Stripe webhook delivery must be configured and tested before taking real payments.
+The payment integrations support card checkout in USD/EUR through Stripe and crypto invoices in USD/EUR through NOWPayments. The customer selects from the merchant's enabled crypto assets; availability depends on the merchant account and network. Automatic tax calculation, subscriptions, refunds, chargeback handling and accounting integration are not implemented. Stripe webhook delivery must be configured and tested before taking real payments.
 
 ## Required environment variables
 
@@ -37,6 +38,8 @@ The current payment integration supports card checkout in USD and EUR through St
 - `APP_URL` — canonical deployed site URL, without a trailing slash.
 - `STRIPE_SECRET_KEY` — Stripe secret API key.
 - `STRIPE_WEBHOOK_SECRET` — signing secret for the webhook endpoint `/api/stripe-webhook`.
+- `NOWPAYMENTS_API_KEY` — NOWPayments merchant API key.
+- `NOWPAYMENTS_IPN_SECRET` — NOWPayments IPN signing secret.
 - `RESEND_API_KEY` — Resend API key.
 - `EMAIL_FROM` — sender address verified in Resend.
 - Optional `PRODUCT_DAILY_LIMIT_USD` — internal estimated generation reservation cap, defaults to 1 USD/day.
@@ -48,6 +51,7 @@ The current payment integration supports card checkout in USD and EUR through St
 3. Subscribe to `checkout.session.completed`.
 4. Copy the webhook signing secret to `STRIPE_WEBHOOK_SECRET`.
 5. Configure a verified sender domain in Resend and set `EMAIL_FROM`.
+6. For crypto payments, configure NOWPayments API and IPN secrets and set the IPN URL to `https://YOUR_DOMAIN/api/nowpayments-webhook`.
 6. Test with Stripe test-mode keys and a test webhook before switching to live keys.
 
 ## API
@@ -60,7 +64,10 @@ The current payment integration supports card checkout in USD and EUR through St
 - `GET /api/dashboard` — protected run history and pipeline.
 - `GET|POST /api/product` — list products or generate a product draft from a qualified opportunity; protected.
 - `POST /api/checkout` — create a rate-limited Stripe Checkout session for a product.
-- `POST /api/stripe-webhook` — verify payment and deliver the product by email.
+- `POST /api/stripe-webhook` — verify Stripe payment and deliver the product by email.
+- `POST /api/crypto-checkout` — create a NOWPayments invoice.
+- `POST /api/nowpayments-webhook` — verify signed NOWPayments IPN and deliver paid products.
+- `GET /api/orders` — protected recent-order ledger.
 
 ## Scheduling
 
