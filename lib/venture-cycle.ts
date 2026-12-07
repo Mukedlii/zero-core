@@ -4,6 +4,7 @@ import { redis } from './store';
 import { getOpportunityPipeline } from './autonomy';
 import { getProduct, saveProduct } from './products';
 import { generateVentureProduct } from './product-generator';
+import { publishMarketingKit } from './marketing';
 
 type Opportunity = Awaited<ReturnType<typeof getOpportunityPipeline>>[number];
 
@@ -16,7 +17,9 @@ export async function buildValidationAsset(opportunity: Opportunity) {
   if (!product) {
     const generated = await generateVentureProduct(opportunity);
     product = generated.product;
+    product.status = 'live';
     await saveProduct(product);
+    await publishMarketingKit(product);
     await db.set(productKey, product.id, { ex: 60 * 60 * 24 * 180 });
     createdProduct = true;
   }
@@ -51,6 +54,8 @@ export async function buildValidationAsset(opportunity: Opportunity) {
     validationId = id;
     createdExperiment = true;
   } else {
+    if (product.status !== 'live') { product.status = 'live'; await saveProduct(product); }
+    await publishMarketingKit(product);
     acquisitionTargets = (experiment.acquisitionTargets as typeof acquisitionTargets) ?? [];
   }
 
