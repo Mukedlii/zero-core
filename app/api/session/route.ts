@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual, createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createSession, sessionCookie, validSession } from '@/lib/auth';
 import { redis } from '@/lib/store';
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
 
   if (!valid) {
     const ip = (request.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 64);
-    const rateKey = 'zero:login:' + ip;
+    const rateKey = 'zero:login:' + createHash('sha256').update(ip).digest('hex').slice(0,24);
     try {
       const attempts = await redis().incr(rateKey);
       if (attempts === 1) await redis().expire(rateKey, 15 * 60);
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   // Clearing the failed-attempt counter is best-effort; session signing uses CRON_SECRET.
   try {
     const ip = (request.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 64);
-    await redis().del('zero:login:' + ip);
+    await redis().del('zero:login:' + createHash('sha256').update(ip).digest('hex').slice(0,24));
   } catch {
     // Do not block a valid operator login on rate-limit cleanup.
   }
