@@ -14,8 +14,13 @@ export async function reserveProductBudget(amountUsd = 0.15): Promise<{ release:
   let reserved = false;
   try {
     const total = Number(await db.incrbyfloat(key, amountUsd));
-    await db.expire(key, 172800);
     if (!Number.isFinite(total) || total > limit + 1e-9) {
+      await db.incrbyfloat(key, -amountUsd);
+      return null;
+    }
+    try {
+      await db.expire(key, 172800);
+    } catch {
       await db.incrbyfloat(key, -amountUsd);
       return null;
     }
