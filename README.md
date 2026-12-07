@@ -46,6 +46,11 @@ The payment integrations support manual Revolut bank transfers in USD/EUR and cr
 - `NOWPAYMENTS_IPN_SECRET` — NOWPayments IPN signing secret.
 - `RESEND_API_KEY` — Resend API key.
 - `EMAIL_FROM` — sender address verified in Resend.
+- `SELLER_LEGAL_NAME` — legal name of the seller.
+- `SELLER_ADDRESS` — seller's official postal address.
+- `SELLER_EMAIL` — public customer contact email.
+- `PRIVACY_POLICY_URL`, `TERMS_URL`, `REFUND_POLICY_URL` — public HTTPS links to the final, operator-reviewed documents. `/legal` lists any missing requirements.
+- Every checkout requires separate acceptance of the terms/privacy/refund links and explicit consent to immediate digital delivery; consent timestamps and accepted URLs are stored with the order.
 - Optional `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD` — use a Bluesky app password, never the main account password.
 - Optional `BLUESKY_PDS_URL` — defaults to `https://bsky.social`.
 - Optional `MASTODON_INSTANCE_URL` and `MASTODON_ACCESS_TOKEN` — token must have `write:statuses` scope.
