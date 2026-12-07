@@ -1,16 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { generateObject } from 'ai';
-import { createOpenAI } from '@ai-sdk/openai';
 import { z } from 'zod';
-import { config } from './config';
 import { reserveProductBudget } from './product-budget';
+import { aiProviderConfigured, aiModel, openai } from './ai-provider';
 import type { ProductDraft } from './products';
 
 export type VentureOpportunity = {
   id: string; name: string; customer: string; problem: string; solution: string; monetization: string;
 };
 
-const openai = createOpenAI({ apiKey: process.env.AI_GATEWAY_API_KEY || 'disabled', baseURL: 'https://ai-gateway.vercel.sh/v1' });
 const schema = z.object({
   title: z.string().min(3).max(100),
   description: z.string().min(30).max(500),
@@ -64,13 +62,13 @@ function freeDraft(opportunity: VentureOpportunity) {
 export async function generateVentureProduct(opportunity: VentureOpportunity): Promise<{ product: ProductDraft; mode: 'ai' | 'free_template' }> {
   let content: z.infer<typeof schema> = freeDraft(opportunity);
   let mode: 'ai' | 'free_template' = 'free_template';
-  if (process.env.AI_GATEWAY_API_KEY) {
+  if (aiProviderConfigured) {
     try {
       const reservation = await reserveProductBudget(0.15);
       if (reservation) {
         try {
           const generated = await generateObject({
-            model: openai(config.model), schema,
+            model: openai(aiModel), schema,
             system: 'Create a genuinely useful, original digital implementation product. Include complete, actionable worksheets, concrete examples, templates and measurable pilot steps. Do not invent market validation, testimonials, integrations, customer results or guaranteed outcomes. Avoid regulated advice, copyrighted content and spam.',
             prompt: 'Create a substantial ready-to-review digital product using this opportunity. Make it specific, not generic. Include all deliverable content, a clear sales page, realistic pricing, FAQ, acquisition plan, validation checklist and legal review notes. Opportunity: ' + JSON.stringify(opportunity),
             maxOutputTokens: 7000,
