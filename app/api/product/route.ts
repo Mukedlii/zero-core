@@ -61,6 +61,10 @@ export async function POST(request:NextRequest){
  try{
   const opportunity=(await getOpportunityPipeline()).find(item=>item.id===body.opportunityId);
   if(!opportunity) return NextResponse.json({error:'Opportunity not found'},{status:404});
+  const independentSources = new Set(opportunity.evidence.map(item => item.source?.split(' (')[0] ?? new URL(item.url).hostname)).size;
+  if (opportunity.risk.toLowerCase().includes('heuristic') || opportunity.evidence.length < 2 || independentSources < 2) {
+    return NextResponse.json({error:'This opportunity has not passed the independent-evidence threshold. Run fresh research before creating a product.'},{status:409});
+  }
   let object: z.infer<typeof schema>, generationMode:'ai'|'free_template'='free_template';
   if(aiProviderConfigured){
    try {
