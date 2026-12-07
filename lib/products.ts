@@ -3,7 +3,7 @@ export type ProductDraft = {
   id: string; opportunityId: string; title: string; description: string; targetBuyer: string;
   priceUsd: number; priceEur: number; deliverables: string[]; salesPageMarkdown: string;
   deliveryContent: string; faq: { question: string; answer: string }[];
-  acquisitionPlan: string[]; validationChecklist: string[]; legalNotes: string[];
+  acquisitionPlan: string[]; validationChecklist: string[]; legalNotes: string[];\n  generationMode?: 'ai' | 'free_template';
   status: 'draft' | 'checkout_ready' | 'live'; createdAt: string; updatedAt: string;
 };
 const LIST_KEY = 'zero:products';
