@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { listProducts } from '@/lib/products';
-import { missingCommerceEnv } from '@/lib/config';
+import { commerceReadiness } from '@/lib/config';
 export const dynamic='force-dynamic';
 export const metadata={title:'ZERO CORE Marketplace — practical digital tools',description:'Practical workflow toolkits and implementation packs. Early-stage products with transparent limitations.'};
 export default async function MarketplacePage(){
  const products=await listProducts();
- const commerceReady=missingCommerceEnv().length===0;
+ const commerceReady=commerceReadiness().checkoutReady;
  return <main style={{minHeight:'100vh',background:'#090c11',color:'#e9eef5',fontFamily:'Arial,sans-serif',padding:'48px 20px'}}>
   <div style={{maxWidth:1000,margin:'0 auto'}}>
    <div style={{fontSize:11,letterSpacing:2,color:'#a4f26b'}}>ZERO CORE / PUBLIC MARKETPLACE</div>
