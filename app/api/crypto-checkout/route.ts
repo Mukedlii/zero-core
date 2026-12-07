@@ -1,6 +1,5 @@
 import {NextRequest,NextResponse} from 'next/server';
-import {createHash} from 'node:crypto';
-import {randomUUID,createHash} from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import {redis} from '@/lib/store';
 import {missingCommerceEnv} from '@/lib/config';
 import {getProduct} from '@/lib/products';
