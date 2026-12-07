@@ -1,7 +1,8 @@
 'use client';
 import {useEffect,useState} from 'react';
+type ValidationData={title:string;description:string;targetBuyer:string;priceUsd:number;priceEur:number};
 export default function ValidatePage({params}:{params:Promise<{id:string}>}){
- const [id,setId]=useState(''),[data,setData]=useState<any>(null),[email,setEmail]=useState(''),[role,setRole]=useState(''),[problem,setProblem]=useState(''),[willingness,setWillingness]=useState(''),[consent,setConsent]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ const [id,setId]=useState(''),[data,setData]=useState<ValidationData|null>(null),[email,setEmail]=useState(''),[role,setRole]=useState(''),[problem,setProblem]=useState(''),[willingness,setWillingness]=useState(''),[consent,setConsent]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  useEffect(()=>{params.then(p=>{setId(p.id);fetch('/api/validation/'+p.id).then(r=>r.json()).then(d=>setData(d.experiment??null)).catch(()=>setData(null));});},[params]);
  const submit=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setMessage('');try{const r=await fetch('/api/validation/'+id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,role,problem,willingness,consent})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not submit');setMessage(d.message);setEmail('');}catch(err){setMessage(err instanceof Error?err.message:'Could not submit');}finally{setBusy(false);}};
  if(!data)return <main style={{maxWidth:680,margin:'12vh auto',padding:24,color:'#e8edf5',fontFamily:'Arial'}}><h1>Validation page unavailable</h1><p>This experiment may have expired or the link is incorrect.</p></main>;
