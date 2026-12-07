@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { generateObject } from 'ai';
-import { createOpenAI } from '@ai-sdk/openai';
 import { z } from 'zod';
 import { isAuthorized } from '@/lib/auth';
 import { config } from '@/lib/config';
+import { aiProviderConfigured, aiModel, openai } from '@/lib/ai-provider';
 import { reserveProductBudget } from '@/lib/product-budget';
 import { getOpportunityPipeline } from '@/lib/autonomy';
 import { saveProduct, listProducts } from '@/lib/products';
 import { redis } from '@/lib/store';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
-const openai = createOpenAI({ apiKey: process.env.AI_GATEWAY_API_KEY || 'disabled', baseURL: 'https://ai-gateway.vercel.sh/v1' });
 const schema = z.object({
  title:z.string().min(3).max(100), description:z.string().min(30).max(500),
  targetBuyer:z.string().min(10).max(300), priceUsd:z.number().min(5).max(500),
@@ -64,12 +63,12 @@ export async function POST(request:NextRequest){
   const opportunity=(await getOpportunityPipeline()).find(item=>item.id===body.opportunityId);
   if(!opportunity) return NextResponse.json({error:'Opportunity not found'},{status:404});
   let object: z.infer<typeof schema>, generationMode:'ai'|'free_template'='free_template';
-  if(process.env.AI_GATEWAY_API_KEY){
+  if(aiProviderConfigured){
    try {
     const reservation=await reserveProductBudget(0.15);
     if(reservation){
      try{
-      const generated=await generateObject({model:openai(config.model),schema,
+      const generated=await generateObject({model:openai(aiModel),schema,
        system:'Create an original and useful validation-stage digital product. Never fabricate customer validation, testimonials, integrations or guaranteed outcomes. Make delivery content practical and substantial. Avoid regulated advice, copyright infringement and spam.',
        prompt:'Create a complete digital product draft from this opportunity. Clearly disclose unvalidated assumptions. Opportunity: '+JSON.stringify(opportunity)+'. Include worksheets, checklists and a usable pilot plan.'});
       object=generated.object; generationMode='ai';
