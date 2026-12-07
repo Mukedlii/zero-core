@@ -64,7 +64,7 @@ async function execute(request: NextRequest) {
       venture ? 'Buyer signals: ' + venture.experiment.leadCount + ' responses; paid orders: ' + venture.experiment.paidOrders + '; decision: ' + venture.experiment.decision : '',
       venture ? 'Public acquisition research links discovered: ' + venture.acquisitionTargets.length : '',
       ...socialPosts.map(post => 'Social ' + post.platform + ': ' + post.status + (post.url ? ' — ' + post.url : post.reason ? ' (' + post.reason + ')' : '')),
-      'No unsolicited outreach, ad spend, or external publishing was performed. Buyer contact and commercial launch remain approval-gated.',
+      'No unsolicited outreach, community posting or ad spend was performed. Owner-account launch posts were attempted only where credentials are configured.',
     ].filter(Boolean);
     await notifyTelegram(lines.join('\n'));
     return NextResponse.json({
