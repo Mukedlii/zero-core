@@ -5,6 +5,27 @@ import { getMarketingResources } from '@/lib/marketing';
 
 export const dynamic = 'force-dynamic';
 
+function renderInline(text: string) {
+  return text.split(/(\\*\\*[^*]+\\*\\*)/g).map((part, index) =>
+    part.startsWith('**') && part.endsWith('**')
+      ? <strong key={index}>{part.slice(2, -2)}</strong>
+      : part,
+  );
+}
+
+function renderSalesPage(markdown: string) {
+  return markdown.split('\\n').map((line, index) => {
+    const value = line.trim();
+    if (!value) return null;
+    if (value.startsWith('# ')) return <h2 key={index} style={{fontSize:26,margin:'22px 0 10px'}}>{renderInline(value.slice(2))}</h2>;
+    if (value.startsWith('## ')) return <h3 key={index} style={{fontSize:19,margin:'18px 0 8px'}}>{renderInline(value.slice(3))}</h3>;
+    if (value.startsWith('- ')) return <div key={index} style={{paddingLeft:14,margin:'7px 0'}}>• {renderInline(value.slice(2))}</div>;
+    if (/^\\d+\\.\\s/.test(value)) return <div key={index} style={{paddingLeft:14,margin:'7px 0'}}>{renderInline(value)}</div>;
+    return <p key={index} style={{margin:'9px 0',lineHeight:1.75}}>{renderInline(value)}</p>;
+  });
+}
+
+
 export default async function PublicProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[a-f0-9]{32}$/.test(id)) notFound();
@@ -18,7 +39,7 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
         <div style={{ fontSize: 11, letterSpacing: 2, color: '#a4f26b' }}>ZERO CORE DIGITAL STUDIO</div>
         <h1 style={{ fontSize: 'clamp(32px,6vw,52px)', lineHeight: 1.08, margin: '18px 0' }}>{product.title}</h1>
         <p style={{ fontSize: 18, lineHeight: 1.7, color: '#aab7c4' }}>{product.description}</p>
-        <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#d4dde6', marginTop: 28 }}>{product.salesPageMarkdown}</div>
+        <section style={{ color: '#d4dde6', marginTop: 28 }}>{renderSalesPage(product.salesPageMarkdown)}</section>
         {resources.length ? (
           <section style={{ borderTop: '1px solid #283342', marginTop: 32, paddingTop: 24 }}>
             <h2>Free practical guides</h2>
