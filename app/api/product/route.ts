@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { generateObject } from 'ai';
 import { z } from 'zod';
 import { isAuthorized } from '@/lib/auth';
-import { config } from '@/lib/config';
 import { aiProviderConfigured, aiModel, openai } from '@/lib/ai-provider';
 import { reserveProductBudget } from '@/lib/product-budget';
 import { getOpportunityPipeline } from '@/lib/autonomy';
