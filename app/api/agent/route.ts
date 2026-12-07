@@ -7,6 +7,7 @@ import { redis, saveRun, type RunRecord } from '@/lib/store';
 import { registerOpportunities } from '@/lib/autonomy';
 import { buildValidationAsset } from '@/lib/venture-cycle';
 import { notifyTelegram } from '@/lib/notify';
+import { publishSocialLaunch } from '@/lib/social-publish';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -41,6 +42,7 @@ async function execute(request: NextRequest) {
     if (candidate) {
       venture = await buildValidationAsset(candidate);
     }
+    const socialPosts = venture ? await publishSocialLaunch(venture.product, appUrl + venture.validationUrl) : [];
     const run: RunRecord = {
       id, startedAt, finishedAt: new Date().toISOString(), status: 'completed',
       searches: research.searches, ideas: research.ideas, estimatedCostUsd: research.estimatedCostUsd,
@@ -61,6 +63,7 @@ async function execute(request: NextRequest) {
       ...(venture?.marketingResources ?? []).map(resource => 'Published resource: ' + appUrl + '/resources/' + resource.productId + '/' + resource.slug),
       venture ? 'Buyer signals: ' + venture.experiment.leadCount + ' responses; paid orders: ' + venture.experiment.paidOrders + '; decision: ' + venture.experiment.decision : '',
       venture ? 'Public acquisition research links discovered: ' + venture.acquisitionTargets.length : '',
+      ...socialPosts.map(post => 'Social ' + post.platform + ': ' + post.status + (post.url ? ' — ' + post.url : post.reason ? ' (' + post.reason + ')' : '')),
       'No unsolicited outreach, ad spend, or external publishing was performed. Buyer contact and commercial launch remain approval-gated.',
     ].filter(Boolean);
     await notifyTelegram(lines.join('\n'));
@@ -72,6 +75,7 @@ async function execute(request: NextRequest) {
         salesUrl: appUrl + venture.salesUrl,
         acquisitionTargets: venture.acquisitionTargets,
         marketingResources: venture.marketingResources,
+        socialPosts,
         createdProduct: venture.createdProduct, createdExperiment: venture.createdExperiment,
       } : null,
       autonomy: {
