@@ -23,7 +23,8 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  const ip=(request.headers.get('x-forwarded-for')??'unknown').split(',')[0].trim().slice(0,64),rate='zero:validation:rate:'+id+':'+ip;
  const n=await db.incr(rate);if(n===1)await db.expire(rate,3600);if(n>5)return NextResponse.json({error:'Too many submissions. Try again later.'},{status:429});
  const key='zero:validation:leads:'+id;
- const lead={id:crypto.randomUUID(),email,role,problem,willingness,consent:true,consentedAt:new Date().toISOString(),createdAt:new Date().toISOString()};
+ const contactEmail=body.consent===true?email:'';
+ const lead={id:crypto.randomUUID(),email:contactEmail,role,problem,willingness,consent:Boolean(contactEmail),consentedAt:contactEmail?new Date().toISOString():null,createdAt:new Date().toISOString()};
  await db.lpush(key,JSON.stringify(lead));await db.ltrim(key,0,499);
  const rows=await db.lrange<string>(key,0,499);
  const responses=rows.map(row=>typeof row==='string'?JSON.parse(row) as {willingness?:string}:row as unknown as {willingness?:string});
@@ -33,6 +34,6 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  const paidOrders=orders.filter(order=>order&&order.productId===experiment.productId&&order.deliveryStatus==='sent').length;
  const decision=paidOrders>0?'paid_demand_observed':responses.length>=5&&yes/responses.length>=0.4?'promising_interest_requires_paid_pilot':responses.length>=5?'revise_or_stop_before_more_build':'collecting_interest';
  await db.set('zero:validation:'+id,JSON.stringify({...experiment,leadCount:responses.length,willingness:{yes,maybe,no},paidOrders,decision,updatedAt:new Date().toISOString()}),{ex:60*60*24*180});
- const followup=await sendOptInFollowup({experimentId:id,productId:String(experiment.productId??''),email,productTitle:String(experiment.title??'Product preview'),requestOrigin:request.nextUrl.origin});
- return NextResponse.json({ok:true,message:'Thanks. Your interest was recorded. No payment has been taken.',followup:followup.sent?'sent':followup.reason,metrics:{responses:responses.length,yes,maybe,no,paidOrders,decision}});
+ const followup=contactEmail?await sendOptInFollowup({experimentId:id,productId:String(experiment.productId??''),email:contactEmail,productTitle:String(experiment.title??'Product preview'),requestOrigin:request.nextUrl.origin}):{sent:false as const,reason:'not_requested' as const};
+ return NextResponse.json({ok:true,message:'Thanks. Your feedback was recorded. No payment has been taken.',followup:followup.sent?'sent':followup.reason,metrics:{responses:responses.length,yes,maybe,no,paidOrders,decision}});
 }
