@@ -7,7 +7,7 @@ import { config } from './config';
  */
 export async function reserveProductBudget(amountUsd = 0.15): Promise<{ release: () => Promise<void> } | null> {
   if (!Number.isFinite(amountUsd) || amountUsd <= 0) return null;
-  const limit = Math.min(config.dailySpendLimitUsd, Number(process.env.PRODUCT_DAILY_LIMIT_USD ?? 1));
+  const limit = config.productDailySpendLimitUsd;
   if (!Number.isFinite(limit) || limit <= 0) return null;
   const key = 'zero:product-spend:' + new Date().toISOString().slice(0, 10);
   const db = redis();
