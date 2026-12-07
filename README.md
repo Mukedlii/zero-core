@@ -1,6 +1,6 @@
 # ZERO CORE — Autonomous Digital Venture System
 
-ZERO CORE is a guarded venture workflow that researches global demand, qualifies opportunities, generates digital-product drafts, creates public product pages, accepts card payments through Stripe, and delivers paid digital products by email through Resend.
+ZERO CORE is a guarded venture workflow that researches global demand, qualifies opportunities, generates digital-product drafts, creates public product pages, accepts Revolut bank transfers and cryptocurrency payments, and delivers paid digital products by email through Resend.
 
 ## Implemented
 
@@ -9,9 +9,9 @@ ZERO CORE is a guarded venture workflow that researches global demand, qualifies
 - Operator dashboard with protected session and Redis-backed history.
 - AI product studio: turns a qualified opportunity into a product package with sales copy, a usable digital deliverable, pricing suggestions, FAQ, acquisition plan and validation checklist.
 - Public product page at `/p/[productId]`.
-- Stripe Checkout for one-time USD/EUR card payments.
+- Revolut bank-transfer checkout in USD/EUR with unique payment references and operator-confirmed incoming transfers.
 - NOWPayments crypto invoices with signed IPN verification (merchant-supported coins only).
-- Signed Stripe webhook that verifies paid sessions and triggers Resend email delivery.
+- Protected operator action to confirm a received Revolut transfer and trigger Resend email delivery.
 - Idempotency keys, checkout rate limiting and explicit delivery status.
 - Telegram operational notifications and scheduled research cycle.
 - Product drafts are private to the operator until the operator shares the public product URL.
@@ -20,9 +20,9 @@ ZERO CORE is a guarded venture workflow that researches global demand, qualifies
 
 This is a revenue-capable technical foundation, not a promise of sales or profit. It does not guarantee customers, conversion, or a 5,000 HUF/day net result. AI-generated product content and price recommendations must be reviewed before sale. Product generation reserves an estimated amount against a daily internal budget; this is not an exact provider invoice or a hard limit on AI Gateway billing. Monitor actual provider usage in the provider dashboard.
 
-The system does not autonomously send unsolicited messages, buy ads, make legal/tax decisions, or publish products without operator review. The operator is responsible for business registration, consumer terms, privacy notices, VAT/tax handling, refund policy and any required invoicing. Stripe and Resend accounts must be owned and verified by the operator.
+The system does not autonomously send unsolicited messages, buy ads, make legal/tax decisions, or publish products without operator review. The operator is responsible for business registration, consumer terms, privacy notices, VAT/tax handling, refund policy and any required invoicing. Revolut and Resend accounts must be owned and verified by the operator.
 
-The payment integrations support card checkout in USD/EUR through Stripe and crypto invoices in USD/EUR through NOWPayments. The customer selects from the merchant's enabled crypto assets; availability depends on the merchant account and network. Automatic tax calculation, subscriptions, refunds, chargeback handling and accounting integration are not implemented. Stripe webhook delivery must be configured and tested before taking real payments.
+The payment integrations support manual Revolut bank transfers in USD/EUR and crypto invoices in USD/EUR through NOWPayments. The customer selects from the merchant's enabled crypto assets; availability depends on the merchant account and network. Revolut bank transfers are not automatically reconciled: an operator must verify the incoming transaction in Revolut before pressing the protected confirmation button. Do not confirm based on a screenshot or buyer claim. Automatic tax calculation, subscriptions, refunds and accounting integration are not implemented.
 
 ## Required environment variables
 
@@ -36,23 +36,22 @@ The payment integrations support card checkout in USD/EUR through Stripe and cry
 ## Commerce environment variables
 
 - `APP_URL` — canonical deployed site URL, without a trailing slash.
-- `STRIPE_SECRET_KEY` — Stripe secret API key.
-- `STRIPE_WEBHOOK_SECRET` — signing secret for the webhook endpoint `/api/stripe-webhook`.
+- `REVOLUT_ACCOUNT_NAME` — account holder name shown to buyers.
+- `REVOLUT_IBAN` — receiving IBAN shown to buyers.
+- Optional `REVOLUT_BIC` and `REVOLUT_BANK_NAME`.
 - `NOWPAYMENTS_API_KEY` — NOWPayments merchant API key.
 - `NOWPAYMENTS_IPN_SECRET` — NOWPayments IPN signing secret.
 - `RESEND_API_KEY` — Resend API key.
 - `EMAIL_FROM` — sender address verified in Resend.
 - Optional `PRODUCT_DAILY_LIMIT_USD` — internal estimated generation reservation cap, defaults to 1 USD/day.
 
-## Stripe setup
+## Payment setup
 
-1. Create/verify the Stripe account and configure the required business and payout information.
-2. Add a webhook endpoint at `https://YOUR_DOMAIN/api/stripe-webhook`.
-3. Subscribe to `checkout.session.completed`.
-4. Copy the webhook signing secret to `STRIPE_WEBHOOK_SECRET`.
-5. Configure a verified sender domain in Resend and set `EMAIL_FROM`.
-6. For crypto payments, configure NOWPayments API and IPN secrets and set the IPN URL to `https://YOUR_DOMAIN/api/nowpayments-webhook`.
-6. Test with Stripe test-mode keys and a test webhook before switching to live keys.
+1. Set the Revolut account holder name and receiving IBAN in Vercel environment variables.
+2. Configure NOWPayments API and IPN secrets and set the IPN URL to `https://YOUR_DOMAIN/api/nowpayments-webhook`.
+3. Configure a verified sender domain in Resend and set `EMAIL_FROM`.
+4. Test with a low-value transfer and crypto payment before offering products publicly.
+5. Confirm Revolut transfers only after the funds are visible in the account transaction history.
 
 ## API
 
@@ -63,8 +62,8 @@ The payment integrations support card checkout in USD/EUR through Stripe and cry
 - `GET|POST /api/agent` — protected autonomous research/qualification cycle.
 - `GET /api/dashboard` — protected run history and pipeline.
 - `GET|POST /api/product` — list products or generate a product draft from a qualified opportunity; protected.
-- `POST /api/checkout` — create a rate-limited Stripe Checkout session for a product.
-- `POST /api/stripe-webhook` — verify Stripe payment and deliver the product by email.
+- `POST /api/checkout` — create a Revolut transfer order and return account details plus a unique payment reference.
+- `POST /api/orders/[id]/confirm` — protected manual confirmation of a received bank transfer and digital delivery.
 - `POST /api/crypto-checkout` — create a NOWPayments invoice.
 - `POST /api/nowpayments-webhook` — verify signed NOWPayments IPN and deliver paid products.
 - `GET /api/orders` — protected recent-order ledger.
