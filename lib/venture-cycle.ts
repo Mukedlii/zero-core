@@ -120,12 +120,12 @@ export async function getValidationExperiments() {
   const experiments = await Promise.all(ids.map(async id => {
     const experiment = await db.get<Record<string, unknown>>('zero:validation:' + id);
     if (!experiment) return null;
-    const rows = await db.lrange<string>('zero:validation:leads:' + id, 0, 499);
-    const leads = rows.map(row => typeof row === 'string' ? JSON.parse(row) as { willingness?: string } : row as { willingness?: string });
-    const yes = leads.filter(lead => lead.willingness === 'yes').length;
-    const maybe = leads.filter(lead => lead.willingness === 'maybe').length;
-    const no = leads.filter(lead => lead.willingness === 'no').length;
-    return { ...experiment, leadCount: leads.length, willingness: { yes, maybe, no } };
+    const leadCount = await db.llen('zero:validation:leads:' + id);
+    return {
+      ...experiment,
+      leadCount,
+      willingness: experiment.willingness ?? { yes: 0, maybe: 0, no: 0 },
+    };
   }));
   return experiments.filter(Boolean);
 }
