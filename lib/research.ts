@@ -35,7 +35,7 @@ export async function runResearch() {
     const key = item.url.toLowerCase().replace(/\/$/, '').split('?')[0];
     if (!seen.has(key)) { seen.add(key); evidence.push(item); }
   }
-  const sources = ['Tavily', 'Brave Search', 'Serper', 'Exa', 'Hacker News', 'Reddit', 'GitHub'].map((source) => {
+  const sources = ['Tavily', 'Brave Search', 'Serper', 'Exa', 'Hacker News', 'Stack Exchange', 'GitHub'].map((source) => {
     const statuses = batches.flatMap((batch) => batch.sources).filter((item) => item.source === source && item.enabled);
     return {
       source,
@@ -52,7 +52,7 @@ export async function runResearch() {
   if (evidence.length < 3) throw new Error('Too little independent evidence returned. Check search provider availability; no opportunity will be qualified from a weak sample.');
   const { object } = await generateObject({
     model: openai(config.model), schema: resultSchema,
-    system: `You are a skeptical global venture research analyst. Find commercially viable, low-capital digital businesses that can be operated mostly by software and AI. Search globally; do not assume Hungary. Do not invent demand. Separate evidence from assumptions. Prefer clear paying customer, urgent recurring problem, measurable ROI, simple delivery, legal data sources, low support burden and recurring revenue. CompetitionScore means attractiveness: 10 = low competition. Rank ideas for a realistic path to net 5,000 HUF/day, but never claim guaranteed revenue. Avoid spam, deceptive claims, regulated financial/medical/legal advice, copyright infringement, scraping behind logins, and businesses requiring large upfront capital. Community posts are demand signals, not proof of willingness to pay. Prefer corroboration across independent sources and recent evidence. Cite only supplied evidence indexes. Give a cheap validation plan before building. Return at most ${config.maxIdeasPerRun} distinct ideas.`,
+    system: `You are a skeptical global venture research analyst. Find commercially viable, low-capital digital businesses that can be operated mostly by software and AI. Search globally; do not assume Hungary. Do not invent demand. Separate evidence from assumptions. Prefer clear paying customer, urgent recurring problem, measurable ROI, simple delivery, legal data sources, low support burden and recurring revenue. CompetitionScore means attractiveness: 10 = low competition. Rank ideas for a realistic path to net 5,000 HUF/day, but never claim guaranteed revenue. Avoid spam, deceptive claims, regulated financial/medical/legal advice, copyright infringement, scraping behind logins, and businesses requiring large upfront capital. Community posts and support questions are demand signals, not proof of willingness to pay. Prefer corroboration across independent sources and recent evidence. Cite only supplied evidence indexes. Give a cheap validation plan before building. Return at most ${config.maxIdeasPerRun} distinct ideas.`,
     prompt: `Today's date: ${new Date().toISOString()}.
 Available research sources:
 ${JSON.stringify(sources)}
