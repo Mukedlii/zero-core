@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {redis} from '@/lib/store';
 import {isAuthorized} from '@/lib/auth';
+import {isAuthorized} from '@/lib/auth';
 export const runtime='nodejs';
 export async function GET(_request:NextRequest,{params}:{params:Promise<{id:string}>}){
  const {id}=await params;if(!/^[a-f0-9]{32}$/.test(id))return NextResponse.json({error:'Not found'},{status:404});
