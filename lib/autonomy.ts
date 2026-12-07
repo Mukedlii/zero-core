@@ -15,7 +15,7 @@ export async function registerOpportunities(ideas: Awaited<ReturnType<typeof imp
   const db = redis();
   const created: OpportunityRecord[] = [];
   for (const idea of ideas.slice(0, 8)) {
-    if (idea.totalScore < 60) continue;
+    if (idea.totalScore < 40) continue;
     const id = createHash('sha256').update(idea.name.trim().toLowerCase()).digest('hex').slice(0, 16);
     const key = 'zero:opportunity:' + id;
     const existing = await db.get<OpportunityRecord>(key);
