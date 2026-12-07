@@ -20,7 +20,7 @@ export default async function PaymentSuccessPage({ searchParams }: { searchParam
       ? <p>Your payment was verified and the digital product was sent to the email address used at checkout. Check your inbox and spam folder.</p>
       : failed
         ? <p>Your payment was verified, but the delivery email failed. The order is recorded and can be retried by the operator. Do not pay again.</p>
-        : paymentFailed ? <p>Provider status: {status}. No digital delivery was started for this order. Contact support if funds were deducted.</p> : <p>We are waiting for the payment provider's verified confirmation. Digital delivery starts only after that confirmation. Do not pay again while this order is pending. Refresh this page in a moment to check the latest status.</p>}
+        : paymentFailed ? <p>Provider status: {status}. No digital delivery was started for this order. Contact support if funds were deducted.</p> : <p>We are waiting for the payment provider&apos;s verified confirmation. Digital delivery starts only after that confirmation. Do not pay again while this order is pending. Refresh this page in a moment to check the latest status.</p>}
     {orderId ? <p style={{fontSize:13,color:'#9aa9b8'}}>Order reference: {orderId}</p> : null}
     <p><Link href="/" style={{color:'#7ce6d0'}}>Return to ZERO CORE</Link></p>
   </main>;
