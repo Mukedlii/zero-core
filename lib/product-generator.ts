@@ -91,7 +91,7 @@ export async function generateVentureProduct(opportunity: VentureOpportunity): P
     mode,
     product: {
       ...content, id: randomUUID().replace(/-/g, ''), opportunityId: opportunity.id,
-      status: 'draft' as const, createdAt: now, updatedAt: now,
+      generationMode: mode, status: 'draft' as const, createdAt: now, updatedAt: now,
     },
   };
 }
