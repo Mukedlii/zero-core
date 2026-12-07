@@ -19,10 +19,21 @@ export async function POST(request:NextRequest){
  if(!Number.isFinite(amount)||amount<5||amount>500)return NextResponse.json({error:'Product price is outside allowed checkout limits'},{status:400});
  const orderId=randomUUID(),base=process.env.APP_URL.replace(/\/$/,'');
  const payload={price_amount:amount,price_currency:currency,order_id:orderId,order_description:product.title.slice(0,200),ipn_callback_url:base+'/api/nowpayments-webhook',success_url:base+'/?payment=crypto_success',cancel_url:base+'/p/'+product.id};
- const response=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',headers:{'x-api-key':process.env.NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
- const data=await response.json().catch(()=>({}));
- if(!response.ok||typeof data.invoice_url!=='string')return NextResponse.json({error:'NOWPayments could not create an invoice',detail:typeof data.message==='string'?data.message:'Check merchant account and supported currencies'},{status:502});
- const db=redis();const order={id:orderId,productId:id,email,amount,currency,provider:'nowpayments',invoiceId:data.id??null,deliveryStatus:'awaiting_payment',termsAcceptedAt:new Date().toISOString(),immediateDeliveryConsentAt:new Date().toISOString(),acceptedTermsUrl:process.env.TERMS_URL,acceptedPrivacyUrl:process.env.PRIVACY_POLICY_URL,acceptedRefundUrl:process.env.REFUND_POLICY_URL,sellerLegalName:process.env.SELLER_LEGAL_NAME,sellerAddress:process.env.SELLER_ADDRESS,sellerEmail:process.env.SELLER_EMAIL,consentIp:ip,consentUserAgent:request.headers.get('user-agent')??'',createdAt:new Date().toISOString()};
- await db.set('zero:order:'+orderId,JSON.stringify(order),{ex:60*60*24*30});await db.lpush('zero:orders',orderId);await db.ltrim('zero:orders',0,199);
+ const db=redis(),orderKey='zero:order:'+orderId;
+ const order={id:orderId,productId:id,email,amount,currency,provider:'nowpayments',invoiceId:null,deliveryStatus:'invoice_pending',termsAcceptedAt:new Date().toISOString(),immediateDeliveryConsentAt:new Date().toISOString(),acceptedTermsUrl:process.env.TERMS_URL,acceptedPrivacyUrl:process.env.PRIVACY_POLICY_URL,acceptedRefundUrl:process.env.REFUND_POLICY_URL,sellerLegalName:process.env.SELLER_LEGAL_NAME,sellerAddress:process.env.SELLER_ADDRESS,sellerEmail:process.env.SELLER_EMAIL,consentIp:ip,consentUserAgent:request.headers.get('user-agent')??'',createdAt:new Date().toISOString()};
+ await db.set(orderKey,JSON.stringify(order),{ex:60*60*24*30});await db.lpush('zero:orders',orderId);await db.ltrim('zero:orders',0,199);
+ let response:Response,data:Record<string,unknown>={};
+ try{
+  response=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',headers:{'x-api-key':process.env.NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(20000)});
+  data=await response.json().catch(()=>({})) as Record<string,unknown>;
+ }catch(error){
+  await db.set(orderKey,JSON.stringify({...order,deliveryStatus:'invoice_failed',invoiceError:error instanceof Error?error.message:'NOWPayments request failed'}),{ex:60*60*24*30});
+  return NextResponse.json({error:'NOWPayments invoice request failed. No payment should be made for this order.'},{status:502});
+ }
+ if(!response.ok||typeof data.invoice_url!=='string'){
+  await db.set(orderKey,JSON.stringify({...order,deliveryStatus:'invoice_failed',invoiceError:typeof data.message==='string'?data.message:'Invoice creation failed'}),{ex:60*60*24*30});
+  return NextResponse.json({error:'NOWPayments could not create an invoice',detail:typeof data.message==='string'?data.message:'Check merchant account and supported currencies'},{status:502});
+ }
+ await db.set(orderKey,JSON.stringify({...order,invoiceId:data.id??null,deliveryStatus:'awaiting_payment'}),{ex:60*60*24*30});
  return NextResponse.json({url:data.invoice_url});
 }
