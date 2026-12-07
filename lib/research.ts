@@ -1,11 +1,10 @@
 import { generateObject } from 'ai';
-import { createOpenAI } from '@ai-sdk/openai';
 import { z } from 'zod';
 import { config } from './config';
+import { aiProviderConfigured, aiModel, openai } from './ai-provider';
 import { collectResearch, type ResearchEvidence } from './research-sources';
 import { reserveDailySpend, type Idea } from './store';
 
-const openai = createOpenAI({ apiKey: process.env.AI_GATEWAY_API_KEY, baseURL: 'https://ai-gateway.vercel.sh/v1' });
 const searchTopics = [
   'small business repetitive administrative tasks underserved software automation customer pain',
   'micro SaaS customer complaints workflow gaps freelancers small companies willingness to pay',
@@ -50,7 +49,7 @@ function buildHeuristicIdeas(topics: string[], evidence: ResearchEvidence[]) {
 }
 
 export async function runResearch() {
-  const aiEnabled = Boolean(process.env.AI_GATEWAY_API_KEY);
+  const aiEnabled = aiProviderConfigured;
   const reservation = aiEnabled ? 0.10 : 0;
   const topics = searchTopics.slice(0, Math.min(searchTopics.length, config.maxIdeasPerRun));
   const batches = await Promise.all(topics.map(async (query) => ({ query, ...(await collectResearch(query)) })));
@@ -81,7 +80,7 @@ export async function runResearch() {
   if (spendReservation) {
     try {
       const generated = await generateObject({
-        model: openai(config.model), schema: resultSchema,
+        model: openai(aiModel), schema: resultSchema,
         system: `You are a skeptical global venture research analyst. Find commercially viable, low-capital digital businesses. Do not invent demand. Separate evidence from assumptions. Prefer urgent recurring problems, measurable ROI, simple delivery, legal data sources, low support burden and recurring revenue. CompetitionScore: 10 means low competition. Avoid spam, deceptive claims, regulated advice and copyright infringement. Community posts are signals, not proof of willingness to pay. Prefer independent corroboration and recent evidence. Cite only supplied evidence indexes. Give cheap validation plans. Return at most ${config.maxIdeasPerRun} distinct ideas.`,
         prompt: `Today's date: ${new Date().toISOString()}.
 Sources: ${JSON.stringify(sources)}
