@@ -17,7 +17,7 @@ export async function deliverDigitalProduct(input:{orderId:string;productId:stri
   const product=await getProduct(input.productId);if(!product)throw new Error('Purchased product no longer exists');
   const order={...(existing??{}),...input,id:input.orderId,paidAt:existing?.paidAt??new Date().toISOString(),deliveryStatus:'sending'};
   await db.set(orderKey,JSON.stringify(order),{ex:60*60*24*365});
-  await db.lpush('zero:orders',input.orderId);await db.ltrim('zero:orders',0,199);
+  if(!existing){await db.lpush('zero:orders',input.orderId);await db.ltrim('zero:orders',0,199);}
   if(!process.env.RESEND_API_KEY||!process.env.EMAIL_FROM)throw new Error('Payment confirmed but email delivery is not configured');
   const html='<h1>Thank you for your purchase</h1><p>Your digital product: <strong>'+esc(product.title)+'</strong></p><pre style="white-space:pre-wrap;font-family:Arial,sans-serif">'+esc(product.deliveryContent)+'</pre><p>Keep this email for your records.</p>';
   const mail=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.EMAIL_FROM,to:[input.email],subject:'Your purchase: '+product.title,html}),cache:'no-store'});
