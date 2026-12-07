@@ -14,7 +14,7 @@ export async function POST(request:NextRequest){
  if(!Number.isSafeInteger(amount)||amount<500||amount>50000)return NextResponse.json({error:'Product price is outside allowed checkout limits'},{status:400});
  const appUrl=process.env.APP_URL.replace(/\/$/,'');
  const params=new URLSearchParams();
- params.set('mode','payment');params.set('success_url',appUrl+'/?payment=success&session_id={CHECKOUT_SESSION_ID}');
+ params.set('mode','payment');params.set('payment_method_types[0]','card');params.set('success_url',appUrl+'/?payment=success&session_id={CHECKOUT_SESSION_ID}');
  params.set('cancel_url',appUrl+'/?payment=cancelled');params.set('customer_email',email);
  params.set('line_items[0][quantity]','1');params.set('line_items[0][price_data][currency]',currency.toLowerCase());
  params.set('line_items[0][price_data][unit_amount]',String(amount));
