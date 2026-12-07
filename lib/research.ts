@@ -45,7 +45,7 @@ export async function runResearch() {
       } as Record<string, string | undefined>)[source],
       ok: statuses.length > 0 && statuses.some((item) => item.ok),
       results: statuses.reduce((sum, item) => sum + item.results, 0),
-      errors: statuses.filter((item) => item.error).map((item) => item.error).slice(0, 2),
+      errors: statuses.map((item) => item.error).filter((error): error is string => !!error).slice(0, 2),
     };
   });
 
