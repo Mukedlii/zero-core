@@ -17,7 +17,7 @@ export type SourceStatus = {
 };
 
 const timeout = (ms = 18_000) => AbortSignal.timeout(ms);
-const clean = (value: unknown, max = 900) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
+const clean = (value: unknown, max = 900) => typeof value === 'string' ? value.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 const queryUrl = (base: string, query: string) => base + encodeURIComponent(query);
 
 async function tavily(query: string): Promise<ResearchEvidence[]> {
@@ -97,7 +97,7 @@ async function stackExchange(query: string): Promise<ResearchEvidence[]> {
     let data = await search(query);
     let usedQuery = query;
     if (!data.items?.length) {
-      usedQuery = query.split(/\\s+/).slice(0, 2).join(' ');
+      usedQuery = query.split(/\s+/).slice(0, 2).join(' ');
       if (usedQuery && usedQuery !== query) data = await search(usedQuery);
     }
     return (data.items ?? []).map((r) => ({
