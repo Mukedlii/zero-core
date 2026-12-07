@@ -10,6 +10,7 @@ ZERO CORE is a guarded venture workflow that researches global demand, qualifies
 - Autonomous venture cycle: selects one qualified opportunity, generates a substantial AI-assisted implementation pack when AI Gateway is available, otherwise creates a zero-cost structured fallback, then creates a product page and buyer-validation page.
 - First-party publishing: each autonomous cycle publishes the selected product to `/marketplace`, creates three practical SEO resource pages under `/resources/<product>/<slug>`, links them from the product page, and includes them in the runtime sitemap/robots rules. These are published on the owned Vercel site; search indexing and traffic are not guaranteed.
 - Consent-only buyer follow-up: after a visitor explicitly opts in on the validation form, Resend sends one product-preview email per email address and experiment. No cold email or bulk outreach is sent.
+- Optional social launch publishing: when owner-controlled Bluesky or Mastodon credentials are configured, a single transparent product-preview announcement is published per product, with duplicate protection. No credentials means no external post.
 - Public product page at `/p/[productId]`.
 - Revolut bank-transfer checkout in USD/EUR with unique payment references and operator-confirmed incoming transfers.
 - NOWPayments crypto invoices with signed IPN verification (merchant-supported coins only).
@@ -22,7 +23,7 @@ ZERO CORE is a guarded venture workflow that researches global demand, qualifies
 
 This is a revenue-capable technical foundation, not a promise of sales or profit. It does not guarantee customers, conversion, or a 5,000 HUF/day net result. AI-generated product content and price recommendations must be reviewed before sale. AI-assisted product generation uses the configured model provider; research can run without AI Gateway using a clearly labelled heuristic scoring mode. AI product generation reserves an estimated amount against a daily internal budget; this is not an exact provider invoice or a hard limit on provider billing. If AI Gateway is unavailable or its budget is exhausted, a zero-cost structured template is generated instead. Monitor actual provider usage in the provider dashboard.
 
-The system does not send unsolicited messages, buy ads, make legal/tax decisions, or autonomously post to third-party communities. It sends a single follow-up only to a person who explicitly consents on the validation form. Public channel research produces links, not verified buyer leads. The operator must distribute the validation page to attract the first visitors and review legal/tax requirements before commercial operation. The operator is responsible for business registration, consumer terms, privacy notices, VAT/tax handling, refund policy and any required invoicing. Revolut and Resend accounts must be owned and verified by the operator.
+The system does not send unsolicited messages, buy ads, or make legal/tax decisions. It can publish a single public launch notice to the operator's own Bluesky and/or Mastodon accounts only when those account credentials are explicitly configured. It does not post to third-party communities or contact community members. It sends a single follow-up only to a person who explicitly consents on the validation form. Public channel research produces links, not verified buyer leads. The operator must distribute the validation page to attract the first visitors and review legal/tax requirements before commercial operation. The operator is responsible for business registration, consumer terms, privacy notices, VAT/tax handling, refund policy and any required invoicing. Revolut and Resend accounts must be owned and verified by the operator.
 
 The payment integrations support manual Revolut bank transfers in USD/EUR and crypto invoices in USD/EUR through NOWPayments. The customer selects from the merchant's enabled crypto assets; availability depends on the merchant account and network. Revolut bank transfers are not automatically reconciled: an operator must verify the incoming transaction in Revolut before pressing the protected confirmation button. Do not confirm based on a screenshot or buyer claim. Automatic tax calculation, subscriptions, refunds and accounting integration are not implemented.
 
@@ -45,6 +46,9 @@ The payment integrations support manual Revolut bank transfers in USD/EUR and cr
 - `NOWPAYMENTS_IPN_SECRET` — NOWPayments IPN signing secret.
 - `RESEND_API_KEY` — Resend API key.
 - `EMAIL_FROM` — sender address verified in Resend.
+- Optional `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD` — use a Bluesky app password, never the main account password.
+- Optional `BLUESKY_PDS_URL` — defaults to `https://bsky.social`.
+- Optional `MASTODON_INSTANCE_URL` and `MASTODON_ACCESS_TOKEN` — token must have `write:statuses` scope.
 - Optional `PRODUCT_DAILY_LIMIT_USD` — internal estimated generation reservation cap, defaults to 1 USD/day.
 
 ## Payment setup
