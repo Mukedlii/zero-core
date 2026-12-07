@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { redis } from './store';
 import type { ProductDraft } from './products';
 
@@ -72,7 +73,8 @@ export async function publishSocialLaunch(product: ProductDraft, validationUrl: 
       continue;
     }
     const lockKey = key + ':lock';
-    const lock = await db.set(lockKey, 'publishing', { nx: true, ex: 120 });
+    const lockToken = randomUUID();
+    const lock = await db.set(lockKey, lockToken, { nx: true, ex: 120 });
     if (lock !== 'OK') {
       results.push({ platform, status: 'skipped', reason: 'publication_already_running' });
       continue;
@@ -86,7 +88,8 @@ export async function publishSocialLaunch(product: ProductDraft, validationUrl: 
     } catch (error) {
       results.push({ platform, status: 'failed', reason: error instanceof Error ? error.message : 'unknown_error' });
     } finally {
-      await db.del(lockKey);
+      const currentLock = await db.get<string>(lockKey);
+      if (currentLock === lockToken) await db.del(lockKey);
     }
   }
   return results;
