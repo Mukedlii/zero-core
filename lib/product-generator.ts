@@ -62,7 +62,7 @@ function freeDraft(opportunity: VentureOpportunity) {
 }
 
 export async function generateVentureProduct(opportunity: VentureOpportunity): Promise<{ product: ProductDraft; mode: 'ai' | 'free_template' }> {
-  let content = freeDraft(opportunity);
+  let content: z.infer<typeof schema> = freeDraft(opportunity);
   let mode: 'ai' | 'free_template' = 'free_template';
   if (process.env.AI_GATEWAY_API_KEY) {
     try {
@@ -91,7 +91,7 @@ export async function generateVentureProduct(opportunity: VentureOpportunity): P
     mode,
     product: {
       ...content, id: randomUUID().replace(/-/g, ''), opportunityId: opportunity.id,
-      status: 'draft', createdAt: now, updatedAt: now,
+      status: 'draft' as const, createdAt: now, updatedAt: now,
     },
   };
 }
