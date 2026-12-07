@@ -1,0 +1,22 @@
+import {notFound} from 'next/navigation';
+import {getProduct} from '@/lib/products';
+import BuyButton from './buy-button';
+export const dynamic='force-dynamic';
+export default async function PublicProductPage({params}:{params:Promise<{id:string}>}){
+ const {id}=await params;if(!/^[a-f0-9]{32}$/.test(id))notFound();
+ const product=await getProduct(id);if(!product)notFound();
+ return <main style={{minHeight:'100vh',background:'#090c11',color:'#e9eef5',fontFamily:'Arial,sans-serif',padding:'48px 20px'}}>
+  <article style={{maxWidth:820,margin:'0 auto',padding:32,background:'#10151d',border:'1px solid #283342',borderRadius:16}}>
+   <div style={{fontSize:11,letterSpacing:2,color:'#a4f26b'}}>ZERO CORE DIGITAL STUDIO</div>
+   <h1 style={{fontSize:'clamp(32px,6vw,52px)',lineHeight:1.08,margin:'18px 0'}}>{product.title}</h1>
+   <p style={{fontSize:18,lineHeight:1.7,color:'#aab7c4'}}>{product.description}</p>
+   <div style={{whiteSpace:'pre-wrap',lineHeight:1.8,color:'#d4dde6',marginTop:28}}>{product.salesPageMarkdown}</div>
+   <section style={{borderTop:'1px solid #283342',marginTop:32,paddingTop:24}}>
+    <h2>Get instant access</h2><p style={{color:'#aab7c4'}}>One-time purchase. Choose USD or EUR at checkout.</p>
+    <p style={{fontSize:28,fontWeight:700,color:'#a4f26b'}}>{product.priceUsd} USD <span style={{fontSize:15,color:'#aab7c4'}}>or {product.priceEur} EUR</span></p>
+    <BuyButton productId={product.id}/>
+   </section>
+   <p style={{fontSize:11,color:'#657384',marginTop:36}}>Digital product. Review the product description and terms before purchase. No earnings or business outcome is guaranteed.</p>
+  </article>
+ </main>;
+}
