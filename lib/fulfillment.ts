@@ -14,7 +14,7 @@ export async function deliverDigitalProduct(input:{orderId:string;productId:stri
   const existing=await db.get<any>(orderKey);
   if(existing?.deliveryStatus==='sent')return {delivered:true,duplicate:true};
   const product=await getProduct(input.productId);if(!product)throw new Error('Purchased product no longer exists');
-  const order={...input,paidAt:existing?.paidAt??new Date().toISOString(),deliveryStatus:'sending'};
+  const order={...input,id:input.orderId,paidAt:existing?.paidAt??new Date().toISOString(),deliveryStatus:'sending'};
   await db.set(orderKey,JSON.stringify(order),{ex:60*60*24*365});
   await db.lpush('zero:orders',input.orderId);await db.ltrim('zero:orders',0,199);
   if(!process.env.RESEND_API_KEY||!process.env.EMAIL_FROM)throw new Error('Payment confirmed but email delivery is not configured');
