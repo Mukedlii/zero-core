@@ -5,7 +5,7 @@ ZERO CORE is a guarded venture workflow that researches global demand, qualifies
 ## Implemented
 
 - Evidence-based market research through Tavily, Brave, Serper, Exa, Hacker News and Stack Exchange.
-- AI scoring, recency weighting, source attribution and persistent opportunity pipeline.
+- AI scoring when `AI_GATEWAY_API_KEY` is configured; otherwise zero-cost heuristic scoring, recency weighting, source attribution and persistent opportunity pipeline.
 - Operator dashboard with protected session and Redis-backed history.
 - AI product studio: turns a qualified opportunity into a product package with sales copy, a usable digital deliverable, pricing suggestions, FAQ, acquisition plan and validation checklist.
 - Public product page at `/p/[productId]`.
@@ -18,7 +18,7 @@ ZERO CORE is a guarded venture workflow that researches global demand, qualifies
 
 ## Important boundaries
 
-This is a revenue-capable technical foundation, not a promise of sales or profit. It does not guarantee customers, conversion, or a 5,000 HUF/day net result. AI-generated product content and price recommendations must be reviewed before sale. Product generation reserves an estimated amount against a daily internal budget; this is not an exact provider invoice or a hard limit on AI Gateway billing. Monitor actual provider usage in the provider dashboard.
+This is a revenue-capable technical foundation, not a promise of sales or profit. It does not guarantee customers, conversion, or a 5,000 HUF/day net result. AI-generated product content and price recommendations must be reviewed before sale. AI-assisted product generation uses the configured model provider; research can run without AI Gateway using a clearly labelled heuristic scoring mode. Product generation reserves an estimated amount against a daily internal budget; this is not an exact provider invoice or a hard limit on provider billing. Monitor actual provider usage in the provider dashboard.
 
 The system does not autonomously send unsolicited messages, buy ads, make legal/tax decisions, or publish products without operator review. The operator is responsible for business registration, consumer terms, privacy notices, VAT/tax handling, refund policy and any required invoicing. Revolut and Resend accounts must be owned and verified by the operator.
 
@@ -26,7 +26,7 @@ The payment integrations support manual Revolut bank transfers in USD/EUR and cr
 
 ## Required environment variables
 
-- `AI_GATEWAY_API_KEY`
+- `AI_GATEWAY_API_KEY` — optional; without it, research uses zero-cost heuristic scoring.
 - `UPSTASH_REDIS_REST_URL`
 - `UPSTASH_REDIS_REST_TOKEN`
 - `CRON_SECRET`
