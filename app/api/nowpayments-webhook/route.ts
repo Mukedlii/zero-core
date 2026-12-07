@@ -23,6 +23,7 @@ export async function POST(request:NextRequest){
  if(!orderId||!/^[0-9a-f-]{36}$/i.test(orderId))return NextResponse.json({error:'Missing order ID'},{status:400});
  const db=redis(),order=await db.get<any>('zero:order:'+orderId);
  if(!order||order.provider!=='nowpayments')return NextResponse.json({error:'Unknown order'},{status:404});
+ if(Number(payload.price_amount)!==Number(order.amount)||String(payload.price_currency??'').toLowerCase()!==String(order.currency).toLowerCase())return NextResponse.json({error:'Payment amount or currency does not match the stored order'},{status:400});
  if(status==='finished'){
   try{const result=await deliverDigitalProduct({orderId,productId:order.productId,email:order.email,amount:Number(payload.price_amount??order.amount),currency:String(payload.price_currency??order.currency),provider:'nowpayments'});return NextResponse.json({received:true,delivered:result.delivered});}
   catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Fulfillment failed'},{status:500});}
