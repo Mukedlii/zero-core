@@ -28,3 +28,15 @@ export function missingCommerceEnv() {
   }
   return missing;
 }
+
+export function commerceReadiness() {
+  const legalMissing = missingCommerceEnv();
+  const legalReady = legalMissing.length === 0;
+  const emailConfigured = Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  const revolutTransferConfigured = Boolean(process.env.REVOLUT_ACCOUNT_NAME && process.env.REVOLUT_IBAN);
+  const cryptoConfigured = Boolean(process.env.NOWPAYMENTS_API_KEY && process.env.NOWPAYMENTS_IPN_SECRET);
+  const appUrlConfigured = Boolean(process.env.APP_URL);
+  const bankTransferReady = legalReady && emailConfigured && revolutTransferConfigured;
+  const cryptoReady = legalReady && emailConfigured && cryptoConfigured && appUrlConfigured;
+  return { legalReady, legalMissing, emailConfigured, revolutTransferConfigured, cryptoConfigured, appUrlConfigured, bankTransferReady, cryptoReady, checkoutReady: bankTransferReady || cryptoReady };
+}
