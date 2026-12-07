@@ -57,6 +57,8 @@ async function execute(request: NextRequest) {
       ...result.created.slice(0, 3).map((item, index) => (index + 1) + '. ' + item.name + ' — ' + item.score + '/100'),
       venture ? 'Product: ' + venture.product.title + (venture.createdProduct ? ' (created)' : ' (existing)') : 'No opportunity passed the minimum score.',
       venture ? 'Validation page: ' + appUrl + venture.validationUrl : '',
+      venture ? 'Public marketplace: ' + appUrl + '/marketplace' : '',
+      ...(venture?.marketingResources ?? []).map(resource => 'Published resource: ' + appUrl + '/resources/' + resource.productId + '/' + resource.slug),
       venture ? 'Buyer signals: ' + venture.experiment.leadCount + ' responses; paid orders: ' + venture.experiment.paidOrders + '; decision: ' + venture.experiment.decision : '',
       venture ? 'Public acquisition research links discovered: ' + venture.acquisitionTargets.length : '',
       'No unsolicited outreach, ad spend, or external publishing was performed. Buyer contact and commercial launch remain approval-gated.',
@@ -69,6 +71,7 @@ async function execute(request: NextRequest) {
         validationUrl: appUrl + venture.validationUrl,
         salesUrl: appUrl + venture.salesUrl,
         acquisitionTargets: venture.acquisitionTargets,
+        marketingResources: venture.marketingResources,
         createdProduct: venture.createdProduct, createdExperiment: venture.createdExperiment,
       } : null,
       autonomy: {
