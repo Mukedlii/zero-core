@@ -1,6 +1,9 @@
+const configuredSpendLimit = Number(process.env.DAILY_SPEND_LIMIT_USD ?? 2);
+const configuredMaxIdeas = Number(process.env.MAX_IDEAS_PER_RUN ?? 8);
+
 export const config = {
-  dailySpendLimitUsd: Math.max(0.25, Number(process.env.DAILY_SPEND_LIMIT_USD ?? 2)),
-  maxIdeasPerRun: Math.min(12, Math.max(1, Number(process.env.MAX_IDEAS_PER_RUN ?? 8))),
+  dailySpendLimitUsd: Number.isFinite(configuredSpendLimit) ? Math.max(0.25, configuredSpendLimit) : 2,
+  maxIdeasPerRun: Number.isFinite(configuredMaxIdeas) ? Math.min(12, Math.max(1, configuredMaxIdeas)) : 8,
   model: process.env.AI_MODEL || 'openai/gpt-4.1-mini',
 };
 export function missingEnv() {
