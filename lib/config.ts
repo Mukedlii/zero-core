@@ -1,10 +1,11 @@
 const configuredSpendLimit = Number(process.env.DAILY_SPEND_LIMIT_USD ?? 2);
 const configuredMaxIdeas = Number(process.env.MAX_IDEAS_PER_RUN ?? 8);
+const configuredProductSpendLimit = Number(process.env.PRODUCT_DAILY_LIMIT_USD ?? 1);
 
 export const config = {
   dailySpendLimitUsd: Number.isFinite(configuredSpendLimit) ? Math.max(0.25, configuredSpendLimit) : 2,
   maxIdeasPerRun: Number.isFinite(configuredMaxIdeas) ? Math.min(12, Math.max(1, configuredMaxIdeas)) : 8,
-  model: process.env.AI_MODEL || 'openai/gpt-4.1-mini',
+  productDailySpendLimitUsd: Number.isFinite(configuredProductSpendLimit) ? Math.min(Number.isFinite(configuredSpendLimit) ? Math.max(0.25, configuredSpendLimit) : 2, Math.max(0, configuredProductSpendLimit)) : 1,
 };
 export function missingEnv() {
   const required = ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'CRON_SECRET', 'ADMIN_PASSWORD'];
