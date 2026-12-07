@@ -2,46 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { collectResearch } from './research-sources';
 import { redis } from './store';
 import { getOpportunityPipeline } from './autonomy';
-import { getProduct, saveProduct, type ProductDraft } from './products';
+import { getProduct, saveProduct } from './products';
+import { generateVentureProduct } from './product-generator';
 
 type Opportunity = Awaited<ReturnType<typeof getOpportunityPipeline>>[number];
-
-function makeProduct(opportunity: Opportunity): ProductDraft {
-  const title = opportunity.name.slice(0, 100);
-  const steps = [
-    'Map the exact recurring task and the current manual process.',
-    'Record inputs, decision points, exceptions and the required output.',
-    'Use the included worksheet to document the workflow from start to finish.',
-    'Run the workflow on three real examples and record time, errors and blockers.',
-    'Revise the checklist using observed results before operational use.',
-  ];
-  const description = 'A practical validation-stage toolkit for ' + opportunity.customer + '. It addresses: ' + opportunity.problem;
-  const deliveryContent = '# ' + title + ' — Starter Toolkit\n\n## Target user\n' + opportunity.customer +
-    '\n\n## Problem\n' + opportunity.problem + '\n\n## Proposed workflow\n' + opportunity.solution +
-    '\n\n## Implementation\n' + steps.map((step, i) => (i + 1) + '. ' + step).join('\n') +
-    '\n\n## Workflow worksheet\n- Trigger:\n- Inputs:\n- Current steps:\n- Decision points:\n- Exceptions:\n- Expected output:\n- Owner:\n- Completion criteria:\n' +
-    '\n## Pilot measurement\nFor three real cases record baseline time, new time, error count, completion rate and user feedback. Do not claim savings until measured.' +
-    '\n\n## 7-day pilot\nDay 1 baseline; days 2–3 sample cases; day 4 record failures; day 5 revise; days 6–7 repeat and compare.' +
-    '\n\n## Limitations\nThis is a validation-stage toolkit, not proven software or a guarantee of results.';
-  const now = new Date().toISOString();
-  return {
-    id: randomUUID().replace(/-/g, ''), opportunityId: opportunity.id, title, description,
-    targetBuyer: opportunity.customer, priceUsd: 19, priceEur: 17,
-    deliverables: ['Workflow mapping worksheet', 'Implementation checklist', 'Three-case pilot tracker', '7-day validation plan'],
-    salesPageMarkdown: '# ' + title + '\n\n' + description + '\n\n## Included\n' + steps.map(s => '- ' + s).join('\n') +
-      '\n\n## Honest status\nEarly validation-stage product. No customer outcomes or demand are claimed.',
-    deliveryContent,
-    faq: [
-      { question: 'Is this proven software?', answer: 'No. It is a starter toolkit for testing the workflow.' },
-      { question: 'Are results guaranteed?', answer: 'No. Measure outcomes in your own process.' },
-      { question: 'Who is it for?', answer: opportunity.customer },
-    ],
-    acquisitionPlan: ['Review the public communities and directories listed in the validation experiment.', 'Ask moderators before posting where required.', 'Invite opt-in feedback; do not send unsolicited bulk messages.'],
-    validationChecklist: ['Interview at least five target buyers.', 'Ask what they use now and what it costs.', 'Ask for a paid pilot commitment.', 'Count only verified payments as sales.'],
-    legalNotes: ['Check rights to included material and data.', 'Confirm consumer, privacy, tax and invoicing obligations before selling.', 'Do not invent testimonials or performance claims.'],
-    status: 'draft', createdAt: now, updatedAt: now,
-  };
-}
 
 export async function buildValidationAsset(opportunity: Opportunity) {
   const db = redis();
@@ -50,7 +14,8 @@ export async function buildValidationAsset(opportunity: Opportunity) {
   let product = productId ? await getProduct(productId) : null;
   let createdProduct = false;
   if (!product) {
-    product = makeProduct(opportunity);
+    const generated = await generateVentureProduct(opportunity);
+    product = generated.product;
     await saveProduct(product);
     await db.set(productKey, product.id, { ex: 60 * 60 * 24 * 180 });
     createdProduct = true;
