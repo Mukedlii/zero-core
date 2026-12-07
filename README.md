@@ -6,7 +6,7 @@ ZERO CORE is a guarded autonomous digital-business research and venture workflow
 
 - Responsive command-center dashboard and API-key-free simulated demo.
 - Multi-provider market research with Tavily, Brave Search, Google results via Serper, and Exa (configure one or more).
-- Public community signals from Hacker News and Reddit; optional GitHub repository signals.
+- Public community signals from Hacker News and Stack Exchange; optional GitHub repository signals.
 - URL deduplication, source attribution, provider health, evidence indexes, and source-corroboration scoring.
 - Structured opportunity scoring through Vercel AI Gateway.
 - Upstash-backed run history, spend counters, deduplication and opportunity pipeline.
@@ -22,7 +22,7 @@ At least one paid web-search provider key is required. For better geographic and
 - Brave Search: independent web index.
 - Serper: Google search results through Serper.
 - Exa: semantic search and page content.
-- Hacker News and Reddit are queried as public community-signal sources without a key; availability and rate limits are not guaranteed.
+- Hacker News and Stack Exchange are queried as public community-signal sources without a key; Stack Exchange covers Stack Overflow, Web Applications, Freelancing and Workplace. Availability and rate limits are not guaranteed.
 - GitHub repository search is optional and requires GITHUB_RESEARCH_TOKEN.
 
 Community activity is only a qualitative signal. Votes, comments, stars, and search-result counts are not proof of purchasing intent. ZERO CORE reduces the score when an idea is supported by only one independent source. It does not claim that every provider was successful; source health and result counts are stored with each run.
