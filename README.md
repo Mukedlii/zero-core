@@ -8,6 +8,7 @@ ZERO CORE is a guarded venture workflow that researches global demand, qualifies
 - AI scoring when `AI_GATEWAY_API_KEY` is configured; otherwise zero-cost heuristic scoring, recency weighting, source attribution and persistent opportunity pipeline.
 - Operator dashboard with protected session and Redis-backed history.
 - Autonomous venture cycle: selects one qualified opportunity, generates a substantial AI-assisted implementation pack when AI Gateway is available, otherwise creates a zero-cost structured fallback, then creates a product page and buyer-validation page.
+- First-party publishing: each autonomous cycle publishes the selected product to `/marketplace`, creates three practical SEO resource pages under `/resources/<product>/<slug>`, links them from the product page, and includes them in the runtime sitemap/robots rules. These are published on the owned Vercel site; search indexing and traffic are not guaranteed.
 - Consent-only buyer follow-up: after a visitor explicitly opts in on the validation form, Resend sends one product-preview email per email address and experiment. No cold email or bulk outreach is sent.
 - Public product page at `/p/[productId]`.
 - Revolut bank-transfer checkout in USD/EUR with unique payment references and operator-confirmed incoming transfers.
