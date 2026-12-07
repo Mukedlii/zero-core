@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {redis} from '@/lib/store';
 import {isAuthorized} from '@/lib/auth';
+import {sendOptInFollowup} from '@/lib/optin-followup';
 export const runtime='nodejs';
 export async function GET(_request:NextRequest,{params}:{params:Promise<{id:string}>}){
  const {id}=await params;if(!/^[a-f0-9]{32}$/.test(id))return NextResponse.json({error:'Not found'},{status:404});
@@ -32,5 +33,6 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  const paidOrders=orders.filter(order=>order&&order.productId===experiment.productId&&order.deliveryStatus==='sent').length;
  const decision=paidOrders>0?'paid_demand_observed':responses.length>=5&&yes/responses.length>=0.4?'promising_interest_requires_paid_pilot':responses.length>=5?'revise_or_stop_before_more_build':'collecting_interest';
  await db.set('zero:validation:'+id,JSON.stringify({...experiment,leadCount:responses.length,willingness:{yes,maybe,no},paidOrders,decision,updatedAt:new Date().toISOString()}),{ex:60*60*24*180});
- return NextResponse.json({ok:true,message:'Thanks. Your interest was recorded. No payment has been taken.',metrics:{responses:responses.length,yes,maybe,no,paidOrders,decision}});
+ const followup=await sendOptInFollowup({experimentId:id,productId:String(experiment.productId??''),email,productTitle:String(experiment.title??'Product preview'),requestOrigin:request.nextUrl.origin});
+ return NextResponse.json({ok:true,message:'Thanks. Your interest was recorded. No payment has been taken.',followup:followup.sent?'sent':followup.reason,metrics:{responses:responses.length,yes,maybe,no,paidOrders,decision}});
 }
