@@ -7,7 +7,7 @@ type Run={id:string;startedAt:string;finishedAt:string;status:string;searches:nu
 type Opportunity={id:string;name:string;stage:string;score:number;customer:string;solution:string;nextActions:string[];approvalRequired:boolean};
 type Dashboard={runs:Run[];spend:number;dailyLimit:number;pipeline:Opportunity[]};
 type ProductDraft={id:string;title:string;description:string;priceUsd:number;priceEur:number;salesPageMarkdown:string;deliveryContent:string};
-type Order={id:string;productId:string;email:string;amount:number;currency:string;provider:string;deliveryStatus:string;paidAt?:string};
+type Order={id:string;productId:string;email:string;amount:number;currency:string;provider:string;deliveryStatus:string;paidAt?:string;reference?:string};
 const money=(n:number)=>'$'+n.toFixed(2);
 export default function Home(){
  const [health,setHealth]=useState<Health|null>(null),[password,setPassword]=useState(''),[authenticated,setAuthenticated]=useState(false),[loading,setLoading]=useState(false),[dashboard,setDashboard]=useState<Dashboard|null>(null),[lastRun,setLastRun]=useState<Run|null>(null),[error,setError]=useState(''),[demoMode,setDemoMode]=useState(false),[productDraft,setProductDraft]=useState<ProductDraft|null>(null),[orders,setOrders]=useState<Order[]>([]);
