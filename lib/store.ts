@@ -5,14 +5,16 @@ export function redis() {
   client ??= new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN });
   return client;
 }
+export type ResearchSourceStatus = { source: string; enabled: boolean; ok: boolean; results: number; errors?: string[] };
 export type RunRecord = {
   id: string; startedAt: string; finishedAt: string; status: 'completed' | 'failed';
   searches: number; ideas: Idea[]; estimatedCostUsd: number; error?: string;
+  evidenceCount?: number; sourcesUsed?: string[]; sources?: ResearchSourceStatus[];
 };
 export type Idea = {
   name: string; customer: string; problem: string; solution: string; monetization: string;
   demandScore: number; competitionScore: number; feasibilityScore: number; marginScore: number;
-  risk: string; validationPlan: string; evidence: { title: string; url: string; snippet: string }[];
+  risk: string; validationPlan: string; evidence: { title: string; url: string; snippet: string; source?: string; query?: string; publishedAt?: string; signal?: { points?: number; comments?: number; stars?: number } }[];
   totalScore: number;
 };
 export async function saveRun(run: RunRecord) {

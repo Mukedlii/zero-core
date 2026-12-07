@@ -27,11 +27,14 @@ async function execute(request: NextRequest) {
     const run: RunRecord = {
       id, startedAt, finishedAt: new Date().toISOString(), status: 'completed',
       searches: research.searches, ideas: research.ideas, estimatedCostUsd: research.estimatedCostUsd,
+      evidenceCount: research.evidenceCount, sourcesUsed: research.sourcesUsed, sources: research.sources,
     };
     await saveRun(run);
     const lines = [
       'ZERO CORE • AUTONOMOUS CYCLE',
       new Date().toLocaleString('hu-HU'),
+      'Aktív források: ' + research.sourcesUsed.join(', '),
+      'Ellenőrzött jelek: ' + research.evidenceCount,
       'Új lehetőségek: ' + result.created.length,
       'Pipeline összesen: ' + result.pipeline.length,
       ...result.created.slice(0, 3).map((item, index) => (index + 1) + '. ' + item.name + ' — ' + item.score + '/100'),
