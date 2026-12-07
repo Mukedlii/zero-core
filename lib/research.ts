@@ -52,12 +52,6 @@ function buildHeuristicIdeas(topics: string[], evidence: ResearchEvidence[]) {
 export async function runResearch() {
   const aiEnabled = Boolean(process.env.AI_GATEWAY_API_KEY);
   const reservation = aiEnabled ? 0.10 : 0;
-  if (aiEnabled) {
-    const before = await getDailySpend();
-    if (config.dailySpendLimitUsd - before < reservation) throw new Error('Daily AI budget reached. Research paused safely.');
-    await addDailySpend(reservation);
-  }
-
   const topics = searchTopics.slice(0, Math.min(searchTopics.length, config.maxIdeasPerRun));
   const batches = await Promise.all(topics.map(async (query) => ({ query, ...(await collectResearch(query)) })));
   const evidence: ResearchEvidence[] = [];
@@ -83,7 +77,7 @@ export async function runResearch() {
   if (evidence.length < 3) throw new Error('Too little independent evidence returned. Check search provider availability; no opportunity will be qualified from a weak sample.');
   let actualAiUsed = false;
   let object: z.infer<typeof resultSchema>;
-  if (aiEnabled) {
+  if (aiEnabled && config.dailySpendLimitUsd - await getDailySpend() >= reservation) {
     try {
       const generated = await generateObject({
         model: openai(config.model), schema: resultSchema,
@@ -95,6 +89,7 @@ Rank opportunities. Never treat missing sources as positive evidence.`,
         maxOutputTokens: 4000,
       });
       object = generated.object;
+      await addDailySpend(reservation);
       actualAiUsed = true;
     } catch (error) {
       console.warn('AI Gateway unavailable; using zero-cost heuristic scoring:', error instanceof Error ? error.message : 'unknown error');
