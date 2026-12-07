@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { getProduct } from '@/lib/products';
 import BuyButton from './buy-button';
 import { getMarketingResources } from '@/lib/marketing';
-import { missingCommerceEnv } from '@/lib/config';
+import { commerceReadiness } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +33,8 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
   const product = await getProduct(id);
   if (!product) notFound();
   const resources = await getMarketingResources(id);
-  const commerceReady = missingCommerceEnv().length === 0;
+  const commerce = commerceReadiness();
+  const commerceReady = commerce.checkoutReady;
 
   return (
     <main style={{ minHeight: '100vh', background: '#090c11', color: '#e9eef5', fontFamily: 'Arial,sans-serif', padding: '48px 20px' }}>
@@ -58,7 +59,7 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
               <strong>Address:</strong> {process.env.SELLER_ADDRESS || 'Not configured'}<br/>
               <strong>Contact:</strong> {process.env.SELLER_EMAIL || 'Not configured'}
             </div>
-            <BuyButton productId={product.id} legalLinks={{
+            <BuyButton productId={product.id} bankEnabled={commerce.bankTransferReady} cryptoEnabled={commerce.cryptoReady} legalLinks={{
               privacy: process.env.PRIVACY_POLICY_URL || '/legal',
               terms: process.env.TERMS_URL || '/legal',
               refunds: process.env.REFUND_POLICY_URL || '/legal',
