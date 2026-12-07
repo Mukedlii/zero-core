@@ -1,4 +1,5 @@
 import { Redis } from '@upstash/redis';
+import { config } from './config';
 let client: Redis | null = null;
 export function redis() {
   if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) throw new Error('Upstash Redis is not configured.');
@@ -36,4 +37,35 @@ export async function addDailySpend(amount: number) {
   const db = redis();
   await db.incrbyfloat(key, amount);
   await db.expire(key, 60 * 60 * 48);
+}
+
+/** Atomically reserves the shared daily research AI budget before a paid model call. */
+export async function reserveDailySpend(amount: number): Promise<{ release: () => Promise<void> } | null> {
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const key = `zero:spend:${new Date().toISOString().slice(0, 10)}`;
+  const db = redis();
+  try {
+    const total = Number(await db.incrbyfloat(key, amount));
+    if (!Number.isFinite(total) || total > config.dailySpendLimitUsd + 1e-9) {
+      await db.incrbyfloat(key, -amount);
+      return null;
+    }
+    try {
+      await db.expire(key, 60 * 60 * 48);
+    } catch {
+      await db.incrbyfloat(key, -amount);
+      return null;
+    }
+    let reserved = true;
+    return {
+      release: async () => {
+        if (!reserved) return;
+        reserved = false;
+        await db.incrbyfloat(key, -amount);
+      },
+    };
+  } catch {
+    // Fail closed if Redis cannot enforce the spend limit.
+    return null;
+  }
 }
