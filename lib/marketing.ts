@@ -95,7 +95,7 @@ export async function publishMarketingKit(product: ProductDraft) {
 }
 
 export async function getMarketingResources(productId: string) {
-  return redis().get<MarketingResource[]>('zero:marketing:product:' + productId) ?? [];
+  return (await redis().get<MarketingResource[]>('zero:marketing:product:' + productId)) ?? [];
 }
 
 export async function listMarketingResources() {
