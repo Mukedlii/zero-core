@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getProduct } from '@/lib/products';
 import BuyButton from './buy-button';
 import { getMarketingResources } from '@/lib/marketing';
+import { missingCommerceEnv } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,7 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
   const product = await getProduct(id);
   if (!product) notFound();
   const resources = await getMarketingResources(id);
+  const commerceReady = missingCommerceEnv().length === 0;
 
   return (
     <main style={{ minHeight: '100vh', background: '#090c11', color: '#e9eef5', fontFamily: 'Arial,sans-serif', padding: '48px 20px' }}>
@@ -46,7 +48,7 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
             <ul>{resources.map(resource => <li key={resource.id} style={{ margin: '10px 0' }}><a href={'/resources/' + id + '/' + resource.slug} style={{ color: '#7ce6d0' }}>{resource.title} →</a></li>)}</ul>
           </section>
         ) : null}
-        {product.status === 'live' ? (
+        {product.status === 'live' && commerceReady ? (
           <section style={{ borderTop: '1px solid #283342', marginTop: 32, paddingTop: 24 }}>
             <h2>Get instant access</h2>
             <p style={{ color: '#aab7c4' }}>One-time purchase. Choose USD or EUR at checkout.</p>
@@ -64,8 +66,8 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
           </section>
         ) : (
           <section style={{ borderTop: '1px solid #283342', marginTop: 32, paddingTop: 24 }}>
-            <h2>Early validation — not for sale yet</h2>
-            <p style={{ color: '#aab7c4' }}>This product is still being checked for completeness and usefulness. Checkout is disabled until it passes the publication gate.</p>
+            <h2>{product.status === 'live' ? 'Commercial checkout is not open yet' : 'Early validation — not for sale yet'}</h2>
+            <p style={{ color: '#aab7c4' }}>{product.status === 'live' ? 'The product passed content checks, but checkout stays disabled until the seller identity and legal policies are configured.' : 'This product is still being checked for completeness and usefulness. Checkout is disabled until it passes the publication gate.'}</p>
           </section>
         )}
         <p style={{ fontSize: 11, color: '#657384', marginTop: 36 }}>Digital product. Review the product description and terms before purchase. No earnings or business outcome is guaranteed.</p>
