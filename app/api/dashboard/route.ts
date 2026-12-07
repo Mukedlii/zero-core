@@ -5,12 +5,13 @@ import { config, missingEnv } from '@/lib/config';
 import { isAuthorized } from '@/lib/auth';
 import { listProducts } from '@/lib/products';
 import { getValidationExperiments } from '@/lib/venture-cycle';
+import { listMarketingResources } from '@/lib/marketing';
 export const runtime = 'nodejs';
 export async function GET(request: NextRequest) {
   if (!isAuthorized(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   try {
-    const [runs, spend, pipeline, products, experiments] = await Promise.all([getRuns(), getDailySpend(), getOpportunityPipeline(), listProducts(), getValidationExperiments()]);
-    return NextResponse.json({ runs, spend, pipeline, products, experiments, dailyLimit: config.dailySpendLimitUsd, missing: missingEnv() });
+    const [runs, spend, pipeline, products, experiments, marketingResources] = await Promise.all([getRuns(), getDailySpend(), getOpportunityPipeline(), listProducts(), getValidationExperiments(), listMarketingResources()]);
+    return NextResponse.json({ runs, spend, pipeline, products, experiments, marketingResources, dailyLimit: config.dailySpendLimitUsd, missing: missingEnv() });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Storage unavailable' }, { status: 503 });
   }
