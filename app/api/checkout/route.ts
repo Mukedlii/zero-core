@@ -3,7 +3,7 @@ import { redis } from '@/lib/store';
 import { getProduct } from '@/lib/products';
 export const runtime='nodejs';
 export async function POST(request:NextRequest){
- if(!process.env.STRIPE_SECRET_KEY||!process.env.APP_URL) return NextResponse.json({error:'Checkout is not configured. Add STRIPE_SECRET_KEY and APP_URL.'},{status:503});
+ if(!process.env.STRIPE_SECRET_KEY||!process.env.STRIPE_WEBHOOK_SECRET||!process.env.APP_URL||!process.env.RESEND_API_KEY||!process.env.EMAIL_FROM) return NextResponse.json({error:'Checkout is locked until Stripe webhooks and email delivery are configured.'},{status:503});
  let body:{productId?:string;email?:string;currency?:string}={};try{body=await request.json();}catch{return NextResponse.json({error:'Invalid request'},{status:400});}
  const id=body.productId??'',email=body.email??'',currency=(body.currency??'USD').toUpperCase();
  if(!/^[a-f0-9]{32}$/.test(id)||!/^\S+@\S+\.\S+$/.test(email)||!['USD','EUR'].includes(currency))return NextResponse.json({error:'Valid product, email and USD/EUR currency are required'},{status:400});
