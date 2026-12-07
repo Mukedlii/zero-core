@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { generateObject } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { z } from 'zod';
-import { config } from './config';
+import { reserveProductBudget } from './product-budget';
 import { redis } from './store';
 import type { ProductDraft } from './products';
 
@@ -66,21 +66,21 @@ export async function generateVentureProduct(opportunity: VentureOpportunity): P
   let mode: 'ai' | 'free_template' = 'free_template';
   if (process.env.AI_GATEWAY_API_KEY) {
     try {
-      const db = redis();
-      const key = 'zero:product-spend:' + new Date().toISOString().slice(0, 10);
-      const spent = Number(await db.get(key) ?? 0);
-      const limit = Math.min(config.dailySpendLimitUsd, Number(process.env.PRODUCT_DAILY_LIMIT_USD ?? 1));
-      if (spent + 0.15 <= limit) {
-        const generated = await generateObject({
-          model: openai(config.model), schema,
-          system: 'Create a genuinely useful, original digital implementation product. Include complete, actionable worksheets, concrete examples, templates and measurable pilot steps. Do not invent market validation, testimonials, integrations, customer results or guaranteed outcomes. Avoid regulated advice, copyrighted content and spam.',
-          prompt: 'Create a substantial ready-to-review digital product using this opportunity. Make it specific, not generic. Include all deliverable content, a clear sales page, realistic pricing, FAQ, acquisition plan, validation checklist and legal review notes. Opportunity: ' + JSON.stringify(opportunity),
-          maxOutputTokens: 7000,
-        });
-        content = generated.object;
-        await db.incrbyfloat(key, 0.15);
-        await db.expire(key, 172800);
-        mode = 'ai';
+      const reservation = await reserveProductBudget(0.15);
+      if (reservation) {
+        try {
+          const generated = await generateObject({
+            model: openai(config.model), schema,
+            system: 'Create a genuinely useful, original digital implementation product. Include complete, actionable worksheets, concrete examples, templates and measurable pilot steps. Do not invent market validation, testimonials, integrations, customer results or guaranteed outcomes. Avoid regulated advice, copyrighted content and spam.',
+            prompt: 'Create a substantial ready-to-review digital product using this opportunity. Make it specific, not generic. Include all deliverable content, a clear sales page, realistic pricing, FAQ, acquisition plan, validation checklist and legal review notes. Opportunity: ' + JSON.stringify(opportunity),
+            maxOutputTokens: 7000,
+          });
+          content = generated.object;
+          mode = 'ai';
+        } catch (error) {
+          await reservation.release();
+          throw error;
+        }
       }
     } catch (error) {
       console.warn('AI product generation unavailable; using zero-cost implementation pack:', error instanceof Error ? error.message : 'unknown error');
