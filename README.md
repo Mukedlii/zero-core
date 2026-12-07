@@ -7,7 +7,7 @@ ZERO CORE is a guarded autonomous digital-business research and venture workflow
 - Responsive command-center dashboard and API-key-free simulated demo.
 - Multi-provider market research with Tavily, Brave Search, Google results via Serper, and Exa (configure one or more).
 - Public community signals from Hacker News and Stack Exchange; optional GitHub repository signals.
-- URL deduplication, source attribution, provider health, evidence indexes, and source-corroboration scoring.
+- URL deduplication, source attribution, provider health, evidence indexes, source-corroboration scoring, and recency weighting. Separate communities within one provider are not miscounted as independent sources.
 - Structured opportunity scoring through Vercel AI Gateway.
 - Upstash-backed run history, spend counters, deduplication and opportunity pipeline.
 - Hourly autonomous-cycle entry point (/api/agent) with overlap lock.
