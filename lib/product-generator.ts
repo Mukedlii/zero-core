@@ -71,7 +71,7 @@ export async function generateVentureProduct(opportunity: VentureOpportunity): P
             model: openai(aiModel), schema,
             system: 'Create a genuinely useful, original digital implementation product. Include complete, actionable worksheets, concrete examples, templates and measurable pilot steps. Do not invent market validation, testimonials, integrations, customer results or guaranteed outcomes. Avoid regulated advice, copyrighted content and spam.',
             prompt: 'Create a substantial ready-to-review digital product using this opportunity. Make it specific, not generic. Include all deliverable content, a clear sales page, realistic pricing, FAQ, acquisition plan, validation checklist and legal review notes. Opportunity: ' + JSON.stringify(opportunity),
-            maxOutputTokens: 7000,
+            maxOutputTokens: 5000,
           });
           content = generated.object;
           mode = 'ai';
