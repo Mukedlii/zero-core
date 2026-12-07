@@ -22,7 +22,7 @@ export async function POST(request:NextRequest){
  const response=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',headers:{'x-api-key':process.env.NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
  const data=await response.json().catch(()=>({}));
  if(!response.ok||typeof data.invoice_url!=='string')return NextResponse.json({error:'NOWPayments could not create an invoice',detail:typeof data.message==='string'?data.message:'Check merchant account and supported currencies'},{status:502});
- const db=redis();const order={id:orderId,productId:id,email,amount,currency,provider:'nowpayments',invoiceId:data.id??null,deliveryStatus:'awaiting_payment',termsAcceptedAt:new Date().toISOString(),immediateDeliveryConsentAt:new Date().toISOString(),consentIp:ip,consentUserAgent:request.headers.get('user-agent')??'',createdAt:new Date().toISOString()};
+ const db=redis();const order={id:orderId,productId:id,email,amount,currency,provider:'nowpayments',invoiceId:data.id??null,deliveryStatus:'awaiting_payment',termsAcceptedAt:new Date().toISOString(),immediateDeliveryConsentAt:new Date().toISOString(),acceptedTermsUrl:process.env.TERMS_URL,acceptedPrivacyUrl:process.env.PRIVACY_POLICY_URL,acceptedRefundUrl:process.env.REFUND_POLICY_URL,sellerLegalName:process.env.SELLER_LEGAL_NAME,sellerAddress:process.env.SELLER_ADDRESS,sellerEmail:process.env.SELLER_EMAIL,consentIp:ip,consentUserAgent:request.headers.get('user-agent')??'',createdAt:new Date().toISOString()};
  await db.set('zero:order:'+orderId,JSON.stringify(order),{ex:60*60*24*30});await db.lpush('zero:orders',orderId);await db.ltrim('zero:orders',0,199);
  return NextResponse.json({url:data.invoice_url});
 }
