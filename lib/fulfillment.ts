@@ -12,7 +12,7 @@ export async function deliverDigitalProduct(input:{orderId:string;productId:stri
   throw new Error('Order fulfillment is already running');
  }
  try{
-  const existing=await db.get<any>(orderKey);
+  const existing=await db.get<StoredOrder>(orderKey);
   if(existing?.deliveryStatus==='sent')return {delivered:true,duplicate:true};
   const product=await getProduct(input.productId);if(!product)throw new Error('Purchased product no longer exists');
   const order={...(existing??{}),...input,id:input.orderId,paidAt:existing?.paidAt??new Date().toISOString(),deliveryStatus:'sending'};
@@ -25,7 +25,7 @@ export async function deliverDigitalProduct(input:{orderId:string;productId:stri
   await db.set(orderKey,JSON.stringify({...order,deliveryStatus:'sent',deliveredAt:new Date().toISOString()}),{ex:60*60*24*365});
   return {delivered:true,duplicate:false};
  }catch(error){
-  const current=await db.get<any>(orderKey);
+  const current=await db.get<StoredOrder>(orderKey);
   if(current)await db.set(orderKey,JSON.stringify({...current,deliveryStatus:'delivery_failed',deliveryError:error instanceof Error?error.message:'Unknown error'}),{ex:60*60*24*365});
   throw error;
  }finally{const current=await db.get<string>(lockKey);if(current===lock)await db.del(lockKey);}
