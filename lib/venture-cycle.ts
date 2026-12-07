@@ -2,11 +2,21 @@ import { randomUUID } from 'node:crypto';
 import { collectResearch } from './research-sources';
 import { redis } from './store';
 import { getOpportunityPipeline } from './autonomy';
-import { getProduct, saveProduct } from './products';
+import { getProduct, saveProduct, updateProduct } from './products';
 import { generateVentureProduct } from './product-generator';
 import { publishMarketingKit } from './marketing';
 
 type Opportunity = Awaited<ReturnType<typeof getOpportunityPipeline>>[number];
+
+function passesAutomatedProductGate(product: Awaited<ReturnType<typeof generateVentureProduct>>['product']) {
+  return product.generationMode === 'ai'
+    && product.description.trim().length >= 100
+    && product.salesPageMarkdown.trim().length >= 800
+    && product.deliveryContent.trim().length >= 4000
+    && product.deliverables.length >= 4
+    && product.faq.length >= 3
+    && product.legalNotes.length >= 2;
+}
 
 export async function buildValidationAsset(opportunity: Opportunity) {
   const db = redis();
@@ -17,10 +27,14 @@ export async function buildValidationAsset(opportunity: Opportunity) {
   if (!product) {
     const generated = await generateVentureProduct(opportunity);
     product = generated.product;
-    product.status = 'live';
+    product.status = passesAutomatedProductGate(product) ? 'live' : 'draft';
     await saveProduct(product);
     await db.set(productKey, product.id, { ex: 60 * 60 * 24 * 180 });
     createdProduct = true;
+  } else if (product.generationMode !== 'ai' && product.status === 'live') {
+    // Older template-only products must not remain purchasable after the publication gate is introduced.
+    product.status = 'draft';
+    await updateProduct(product);
   }
 
   const validationKey = 'zero:validation:product:' + product.id;
@@ -53,13 +67,10 @@ export async function buildValidationAsset(opportunity: Opportunity) {
     validationId = id;
     createdExperiment = true;
   } else {
-    if (product.status !== 'live') { product.status = 'live'; await saveProduct(product); }
     acquisitionTargets = (experiment.acquisitionTargets as typeof acquisitionTargets) ?? [];
   }
 
-  if (product.status !== 'live') { product.status = 'live'; await saveProduct(product); }
-  const marketingResources = await publishMarketingKit(product);
-
+  const marketingResources = product.status === 'live' ? await publishMarketingKit(product) : [];
   const rows = await db.lrange<string>('zero:validation:leads:' + validationId, 0, 499);
   const leads = rows.map(row => typeof row === 'string' ? JSON.parse(row) as { willingness?: string } : row as { willingness?: string });
   const yes = leads.filter(lead => lead.willingness === 'yes').length;
@@ -82,6 +93,7 @@ export async function buildValidationAsset(opportunity: Opportunity) {
     validationUrl: '/validate/' + validationId,
     salesUrl: '/p/' + product.id,
     acquisitionTargets, marketingResources,
+    publicationStatus: product.status,
   };
 }
 
