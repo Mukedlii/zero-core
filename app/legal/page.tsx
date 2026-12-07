@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { missingCommerceEnv } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,6 @@ export default function LegalPage() {
       </ul>
     </section>}
     <p style={{fontSize:12,color:'#94a3b8',marginTop:32}}>This page only checks whether the required seller details and policy links are present. It does not certify that the documents comply with the laws applicable to the seller or buyer. Have the final documents reviewed before commercial launch.</p>
-    <a href="/" style={{color:'#7ce6d0'}}>Back to ZERO CORE</a>
+    <Link href="/" style={{color:'#7ce6d0'}}>Back to ZERO CORE</Link>
   </main>;
 }
