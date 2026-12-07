@@ -46,7 +46,7 @@ function makeProduct(opportunity: Opportunity): ProductDraft {
 export async function buildValidationAsset(opportunity: Opportunity) {
   const db = redis();
   const productKey = 'zero:product:opportunity:' + opportunity.id;
-  let productId = await db.get<string>(productKey);
+  const productId = await db.get<string>(productKey);
   let product = productId ? await getProduct(productId) : null;
   let createdProduct = false;
   if (!product) {
