@@ -3,7 +3,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { z } from 'zod';
 import { config } from './config';
 import { collectResearch, type ResearchEvidence } from './research-sources';
-import { addDailySpend, getDailySpend, type Idea } from './store';
+import { reserveDailySpend, type Idea } from './store';
 
 const openai = createOpenAI({ apiKey: process.env.AI_GATEWAY_API_KEY, baseURL: 'https://ai-gateway.vercel.sh/v1' });
 const searchTopics = [
@@ -77,7 +77,8 @@ export async function runResearch() {
   if (evidence.length < 3) throw new Error('Too little independent evidence returned. Check search provider availability; no opportunity will be qualified from a weak sample.');
   let actualAiUsed = false;
   let object: z.infer<typeof resultSchema>;
-  if (aiEnabled && config.dailySpendLimitUsd - await getDailySpend() >= reservation) {
+  const spendReservation = aiEnabled ? await reserveDailySpend(reservation) : null;
+  if (spendReservation) {
     try {
       const generated = await generateObject({
         model: openai(config.model), schema: resultSchema,
@@ -89,9 +90,9 @@ Rank opportunities. Never treat missing sources as positive evidence.`,
         maxOutputTokens: 4000,
       });
       object = generated.object;
-      await addDailySpend(reservation);
       actualAiUsed = true;
     } catch (error) {
+      await spendReservation.release();
       console.warn('AI Gateway unavailable; using zero-cost heuristic scoring:', error instanceof Error ? error.message : 'unknown error');
       object = { ideas: buildHeuristicIdeas(topics, evidence) };
     }
