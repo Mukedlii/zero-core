@@ -10,11 +10,11 @@ type Opportunity = Awaited<ReturnType<typeof getOpportunityPipeline>>[number];
 
 function passesAutomatedProductGate(product: Awaited<ReturnType<typeof generateVentureProduct>>['product']) {
   const delivery = product.deliveryContent.trim();
-  const tokens = delivery.toLocaleLowerCase().match(/[\\p{L}\\p{N}]{3,}/gu) ?? [];
+  const tokens = delivery.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
   const uniqueRatio = tokens.length ? new Set(tokens).size / tokens.length : 0;
-  const deliveryHeadings = (delivery.match(/^#{1,3}\\s/gm) ?? []).length;
+  const deliveryHeadings = (delivery.match(/^#{1,3}\s/gm) ?? []).length;
   const salesHeadings = (product.salesPageMarkdown.match(/^#{1,3}\\s/gm) ?? []).length;
-  const placeholders = /\\[(?:insert|add|your|company|example here)[^\\]]*\\]|lorem ipsum|\\bTODO\\b|\\bTBD\\b/i.test(delivery + '\\n' + product.salesPageMarkdown);
+  const placeholders = /\[(?:insert|add|your|company|example here)[^\]]*\]|lorem ipsum|\bTODO\b|\bTBD\b/i.test(delivery + '\n' + product.salesPageMarkdown);
   return product.generationMode === 'ai'
     && product.description.trim().length >= 100
     && product.salesPageMarkdown.trim().length >= 800
