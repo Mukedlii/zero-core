@@ -24,6 +24,7 @@ async function execute(request: NextRequest) {
   const lock = await db.set('zero:agent:lock', id, { nx: true, ex: 900 });
   if (lock !== 'OK') return NextResponse.json({ error: 'An autonomous cycle is already running.' }, { status: 409 });
   try {
+    const appUrl = (process.env.APP_URL || request.nextUrl.origin).replace(/\\/$/, '');
     const research = await runResearch();
     const result = await registerOpportunities(research.ideas);
     const candidate = result.pipeline
@@ -48,7 +49,7 @@ async function execute(request: NextRequest) {
       'Pipeline total: ' + result.pipeline.length,
       ...result.created.slice(0, 3).map((item, index) => (index + 1) + '. ' + item.name + ' — ' + item.score + '/100'),
       venture ? 'Product: ' + venture.product.title + (venture.createdProduct ? ' (created)' : ' (existing)') : 'No opportunity passed the minimum score.',
-      venture ? 'Validation page: ' + (process.env.APP_URL ?? '') + venture.validationUrl : '',
+      venture ? 'Validation page: ' + appUrl + venture.validationUrl : '',
       venture ? 'Buyer signals: ' + venture.experiment.leadCount + ' responses; paid orders: ' + venture.experiment.paidOrders + '; decision: ' + venture.experiment.decision : '',
       venture ? 'Public acquisition research links discovered: ' + venture.acquisitionTargets.length : '',
       'No unsolicited outreach, ad spend, or external publishing was performed. Buyer contact and commercial launch remain approval-gated.',
@@ -59,7 +60,7 @@ async function execute(request: NextRequest) {
       venture: venture ? {
         product: venture.product, experiment: venture.experiment,
         validationUrl: (process.env.APP_URL ?? '') + venture.validationUrl,
-        salesUrl: (process.env.APP_URL ?? '') + venture.salesUrl,
+        salesUrl: appUrl + venture.salesUrl,
         acquisitionTargets: venture.acquisitionTargets,
         createdProduct: venture.createdProduct, createdExperiment: venture.createdExperiment,
       } : null,
