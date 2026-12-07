@@ -28,7 +28,10 @@ async function execute(request: NextRequest) {
     const appUrl = (process.env.APP_URL || request.nextUrl.origin).replace(/\/$/, '');
     const research = await runResearch();
     const result = await registerOpportunities(research.ideas);
-    const ranked = result.pipeline.filter(item => item.score >= 40).sort((a, b) => b.score - a.score);
+    const ranked = result.pipeline.filter(item => {
+      const independentSources = new Set(item.evidence.map(source => source.url ? new URL(source.url).hostname : source.title)).size;
+      return item.score >= 40 && !item.risk.toLowerCase().includes('heuristic') && item.evidence.length >= 2 && independentSources >= 2;
+    }).sort((a, b) => b.score - a.score);
     let candidate = null as (typeof ranked)[number] | null;
     for (const item of ranked) {
       const productId = await db.get<string>('zero:product:opportunity:' + item.id);
