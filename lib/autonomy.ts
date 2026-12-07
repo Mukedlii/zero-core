@@ -15,7 +15,10 @@ export async function registerOpportunities(ideas: Awaited<ReturnType<typeof imp
   const db = redis();
   const created: OpportunityRecord[] = [];
   for (const idea of ideas.slice(0, 8)) {
-    if (idea.totalScore < 40) continue;
+    const independentSources = new Set(idea.evidence.map((item) => item.source.split(' (')[0])).size;
+    // Broad heuristic topic labels are hypotheses, not qualified opportunities.
+    // Require at least two independent source providers before creating a venture record.
+    if (idea.risk.toLowerCase().includes('heuristic') || idea.totalScore < 40 || idea.evidence.length < 2 || independentSources < 2) continue;
     const id = createHash('sha256').update(idea.name.trim().toLowerCase()).digest('hex').slice(0, 16);
     const key = 'zero:opportunity:' + id;
     const existing = await db.get<OpportunityRecord>(key);
