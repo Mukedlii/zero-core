@@ -18,7 +18,7 @@ export async function POST(request:NextRequest){
  const amount=currency==='usd'?product.priceUsd:product.priceEur;
  if(!Number.isFinite(amount)||amount<5||amount>500)return NextResponse.json({error:'Product price is outside allowed checkout limits'},{status:400});
  const orderId=randomUUID(),base=process.env.APP_URL.replace(/\/$/,'');
- const payload={price_amount:amount,price_currency:currency,order_id:orderId,order_description:product.title.slice(0,200),ipn_callback_url:base+'/api/nowpayments-webhook',success_url:base+'/?payment=crypto_success',cancel_url:base+'/p/'+product.id};
+ const payload={price_amount:amount,price_currency:currency,order_id:orderId,order_description:product.title.slice(0,200),ipn_callback_url:base+'/api/nowpayments-webhook',success_url:base+'/payment/success?order_id='+encodeURIComponent(orderId),cancel_url:base+'/p/'+product.id};
  const db=redis(),orderKey='zero:order:'+orderId;
  const order={id:orderId,productId:id,email,amount,currency,provider:'nowpayments',invoiceId:null,deliveryStatus:'invoice_pending',termsAcceptedAt:new Date().toISOString(),immediateDeliveryConsentAt:new Date().toISOString(),acceptedTermsUrl:process.env.TERMS_URL,acceptedPrivacyUrl:process.env.PRIVACY_POLICY_URL,acceptedRefundUrl:process.env.REFUND_POLICY_URL,sellerLegalName:process.env.SELLER_LEGAL_NAME,sellerAddress:process.env.SELLER_ADDRESS,sellerEmail:process.env.SELLER_EMAIL,consentIp:ipHash,consentUserAgent:request.headers.get('user-agent')??'',createdAt:new Date().toISOString()};
  await db.set(orderKey,JSON.stringify(order),{ex:60*60*24*30});await db.lpush('zero:orders',orderId);await db.ltrim('zero:orders',0,199);
