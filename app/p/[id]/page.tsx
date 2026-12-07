@@ -30,7 +30,16 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
             <h2>Get instant access</h2>
             <p style={{ color: '#aab7c4' }}>One-time purchase. Choose USD or EUR at checkout.</p>
             <p style={{ fontSize: 28, fontWeight: 700, color: '#a4f26b' }}>{product.priceUsd} USD <span style={{ fontSize: 15, color: '#aab7c4' }}>or {product.priceEur} EUR</span></p>
-            <BuyButton productId={product.id} />
+            <div style={{fontSize:13,color:'#aab7c4',lineHeight:1.7,marginBottom:16}}>
+              <strong>Seller:</strong> {process.env.SELLER_LEGAL_NAME || 'Not configured'}<br/>
+              <strong>Address:</strong> {process.env.SELLER_ADDRESS || 'Not configured'}<br/>
+              <strong>Contact:</strong> {process.env.SELLER_EMAIL || 'Not configured'}
+            </div>
+            <BuyButton productId={product.id} legalLinks={{
+              privacy: process.env.PRIVACY_POLICY_URL || '/legal',
+              terms: process.env.TERMS_URL || '/legal',
+              refunds: process.env.REFUND_POLICY_URL || '/legal',
+            }} />
           </section>
         ) : (
           <section style={{ borderTop: '1px solid #283342', marginTop: 32, paddingTop: 24 }}>
