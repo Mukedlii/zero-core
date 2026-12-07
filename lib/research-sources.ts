@@ -84,19 +84,27 @@ async function hackerNews(query: string): Promise<ResearchEvidence[]> {
 async function stackExchange(query: string): Promise<ResearchEvidence[]> {
   const sites = ['stackoverflow', 'webapps', 'freelancing', 'workplace'];
   const batches = await Promise.all(sites.map(async (site) => {
-    const params = new URLSearchParams({
-      order: 'desc', sort: 'relevance', q: query, site, pagesize: '4', filter: 'withbody',
-    });
-    const response = await fetch('https://api.stackexchange.com/2.3/search/advanced?' + params.toString(), {
-      headers: { Accept: 'application/json' }, signal: timeout(),
-    });
-    if (!response.ok) throw new Error('HTTP ' + response.status + ' (' + site + ')');
-    const data = await response.json() as { items?: { title?: string; link?: string; body?: string; score?: number; answer_count?: number; creation_date?: number }[] };
+    const search = async (term: string) => {
+      const params = new URLSearchParams({
+        order: 'desc', sort: 'relevance', q: term, site, pagesize: '4', filter: 'withbody',
+      });
+      const response = await fetch('https://api.stackexchange.com/2.3/search/advanced?' + params.toString(), {
+        headers: { Accept: 'application/json' }, signal: timeout(),
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status + ' (' + site + ')');
+      return await response.json() as { items?: { title?: string; link?: string; body?: string; score?: number; answer_count?: number; creation_date?: number }[] };
+    };
+    let data = await search(query);
+    let usedQuery = query;
+    if (!data.items?.length) {
+      usedQuery = query.split(/\\s+/).slice(0, 2).join(' ');
+      if (usedQuery && usedQuery !== query) data = await search(usedQuery);
+    }
     return (data.items ?? []).map((r) => ({
       title: clean(r.title, 220) || 'Stack Exchange question',
       url: clean(r.link, 1000),
-      snippet: clean(r.body).replace(/<[^>]*>/g, ' ').slice(0, 900) || 'Community question; open the source for the full context.',
-      source: 'Stack Exchange (' + site + ')', query,
+      snippet: clean(r.body).slice(0, 900) || 'Community question; open the source for the full context.',
+      source: 'Stack Exchange (' + site + ')', query: usedQuery === query ? query : query + ' [broad match: ' + usedQuery + ']',
       publishedAt: r.creation_date ? new Date(r.creation_date * 1000).toISOString() : undefined,
       signal: { points: r.score, comments: r.answer_count },
     }));
