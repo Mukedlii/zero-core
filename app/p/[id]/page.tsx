@@ -6,7 +6,7 @@ import { getMarketingResources } from '@/lib/marketing';
 export const dynamic = 'force-dynamic';
 
 function renderInline(text: string) {
-  return text.split(/(\\*\\*[^*]+\\*\\*)/g).map((part, index) =>
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
     part.startsWith('**') && part.endsWith('**')
       ? <strong key={index}>{part.slice(2, -2)}</strong>
       : part,
@@ -14,13 +14,13 @@ function renderInline(text: string) {
 }
 
 function renderSalesPage(markdown: string) {
-  return markdown.split('\\n').map((line, index) => {
+  return markdown.split('\n').map((line, index) => {
     const value = line.trim();
     if (!value) return null;
     if (value.startsWith('# ')) return <h2 key={index} style={{fontSize:26,margin:'22px 0 10px'}}>{renderInline(value.slice(2))}</h2>;
     if (value.startsWith('## ')) return <h3 key={index} style={{fontSize:19,margin:'18px 0 8px'}}>{renderInline(value.slice(3))}</h3>;
     if (value.startsWith('- ')) return <div key={index} style={{paddingLeft:14,margin:'7px 0'}}>• {renderInline(value.slice(2))}</div>;
-    if (/^\\d+\\.\\s/.test(value)) return <div key={index} style={{paddingLeft:14,margin:'7px 0'}}>{renderInline(value)}</div>;
+    if (/^\d+\.\s/.test(value)) return <div key={index} style={{paddingLeft:14,margin:'7px 0'}}>{renderInline(value)}</div>;
     return <p key={index} style={{margin:'9px 0',lineHeight:1.75}}>{renderInline(value)}</p>;
   });
 }
