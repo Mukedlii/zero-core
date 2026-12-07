@@ -10,7 +10,7 @@ export async function POST(request:NextRequest){
   return NextResponse.json({error:'Crypto checkout is not ready. Configure NOWPayments API/IPN keys, APP_URL and email delivery first.'},{status:503});
  let body:{productId?:string;email?:string;currency?:string;termsAccepted?:boolean;immediateDeliveryConsent?:boolean}={};try{body=await request.json();}catch{return NextResponse.json({error:'Invalid request'},{status:400});}
  const id=body.productId??'',email=body.email??'',currency=(body.currency??'USD').toLowerCase();
- if(!/^[a-f0-9]{32}$/.test(id)||!/^\S+@\S+\.\S+$/.test(email)||!['usd','eur'].includes(currency))return NextResponse.json({error:'Valid product, email and USD/EUR pricing currency are required'},{status:400});
+ if(!/^[a-f0-9]{32}$/.test(id)||!/^\S+@\S+\.\S+$/.test(email)||!['usd','eur'].includes(currency)||body.termsAccepted!==true||body.immediateDeliveryConsent!==true)return NextResponse.json({error:'Valid product, email, currency, terms acceptance and immediate digital-delivery consent are required'},{status:400});
  const ip=(request.headers.get('x-forwarded-for')??'unknown').split(',')[0].trim().slice(0,64),key='zero:cryptocheckout:'+ip;
  try{const n=await redis().incr(key);if(n===1)await redis().expire(key,3600);if(n>8)return NextResponse.json({error:'Too many checkout attempts. Try later.'},{status:429});}catch{return NextResponse.json({error:'Checkout protection temporarily unavailable'},{status:503});}
  const product=await getProduct(id);if(!product)return NextResponse.json({error:'Product not found'},{status:404});
